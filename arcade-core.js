@@ -1,9 +1,11 @@
 /* ==========================================================================
    DEWEY'S ALT-TAB ARCADE — CORE RUNTIME ENGINE (arcade-core.js)
-   Virtualized 60 FPS TikTok Feed • Rocket Docket & Turbo Docket •
-   Bottom Chalk-Line Slam Timer • WarioWare Intermissions •
-   Google Doc Disguise Mode • Cold Calls & Double-or-Nothing •
-   5-Event Detention Roulette • Game Select Browser • XP Shop & Save Sync
+   Single-Canvas Mobile-Safe Virtualized Feed • Random TikTok Shuffle •
+   Ordered Pack Dropdown • Pre-Game Controls • Longer Lose Screen •
+   Frozen Rocket Docket Intros & Lose Screen • Hold B+E+N+O Secret Bypass •
+   Multi-Page Disguise + Scroll Wheel + Cold Call Disguise •
+   Day/Night + Prof In/Out + School Mode Toggles •
+   Circular Spinning Roulette Wheel + 5 Playable Laptop-Recovery Heists
    ========================================================================== */
 
 (function () {
@@ -28,19 +30,19 @@
   ];
 
   const SHOP_ITEMS = [
-    { id: 'doodle_rally', name: 'Blue Rally Margin Doodle', desc: 'Hand-inked WR Blue coupe in the notepad margin.', cost: 200, cat: 'DOODLE' },
-    { id: 'doodle_coffee', name: 'Lecture Coffee Doodle', desc: 'Steaming 8 AM mug inked in the margin.', cost: 200, cat: 'DOODLE' },
-    { id: 'doodle_pen', name: '0.7 Ink Pen Doodle', desc: 'Signature fine-point pen margin sketch.', cost: 250, cat: 'DOODLE' },
-    { id: 'doodle_bag', name: 'Paper Bag Hero Doodle', desc: 'Iconic paper-bag sketch in the margin.', cost: 300, cat: 'DOODLE' },
-    { id: 'pixel_shades', name: 'Pixel Deal-With-It Shades', desc: 'Unlockable Student Accessory #49.', cost: 350, cat: 'AVATAR' },
-    { id: 'hair_anime', name: 'Crimson Anime Spikes', desc: 'Unlockable Student Hair #48.', cost: 400, cat: 'AVATAR' },
-    { id: 'hair_teal', name: 'Neon Teal Wave', desc: 'Unlockable Student Hair #49.', cost: 400, cat: 'AVATAR' },
-    { id: 'paper_bag_mask', name: 'Paper Bag Mask', desc: 'Wear the iconic cutout brown paper bag mask.', cost: 500, cat: 'AVATAR' },
-    { id: 'outfit_champ', name: 'Champion Ring Bomber', desc: 'Teal & gold championship varsity jacket.', cost: 550, cat: 'AVATAR' },
-    { id: 'gold_crown', name: 'Gold Arcade Crown', desc: 'Royal pixel crown for your student avatar.', cost: 600, cat: 'AVATAR' },
-    { id: 'hair_super', name: 'Platinum Super Hair', desc: 'Golden spiked power-up hairstyle.', cost: 650, cat: 'AVATAR' },
-    { id: 'judge_wig', name: 'Powdered Judge Wig', desc: 'Unlockable for BOTH Student & Professor!', cost: 750, cat: 'AVATAR' },
-    { id: 'outfit_robe', name: 'Supreme Justice Robe', desc: 'Full courtroom robe with gold trim.', cost: 800, cat: 'AVATAR' }
+    { id: 'doodle_rally', name: 'Blue Rally Margin Doodle', desc: 'Hand-inked WR Blue coupe in the notepad margin.', cost: 200, cat: 'DOODLE', doodleKey: 'rally_car' },
+    { id: 'doodle_coffee', name: 'Lecture Coffee Doodle', desc: 'Steaming 8 AM mug inked in the margin.', cost: 200, cat: 'DOODLE', doodleKey: 'coffee_mug' },
+    { id: 'doodle_pen', name: '0.7 Ink Pen Doodle', desc: 'Signature fine-point pen margin sketch.', cost: 250, cat: 'DOODLE', doodleKey: 'sharpie_pen' },
+    { id: 'doodle_bag', name: 'Paper Bag Hero Doodle', desc: 'Iconic paper-bag sketch in the margin.', cost: 300, cat: 'DOODLE', doodleKey: 'paper_bag' },
+    { id: 'pixel_shades', name: 'Pixel Deal-With-It Shades', desc: 'Unlockable Student Accessory.', cost: 350, cat: 'AVATAR', previewType: 'accessory', previewKey: 'pixel_shades' },
+    { id: 'hair_anime', name: 'Crimson Anime Spikes', desc: 'Unlockable Student Hairstyle.', cost: 400, cat: 'AVATAR', previewType: 'hair', previewKey: 'hair_anime' },
+    { id: 'hair_teal', name: 'Neon Teal Wave', desc: 'Unlockable Student Hairstyle.', cost: 400, cat: 'AVATAR', previewType: 'hair', previewKey: 'hair_teal' },
+    { id: 'paper_bag_mask', name: 'Paper Bag Mask', desc: 'Wear the iconic cutout brown paper bag mask.', cost: 500, cat: 'AVATAR', previewType: 'accessory', previewKey: 'paper_bag_mask' },
+    { id: 'outfit_champ', name: 'Champion Ring Bomber', desc: 'Teal & gold championship varsity jacket.', cost: 550, cat: 'AVATAR', previewType: 'top', previewKey: 'outfit_champ' },
+    { id: 'gold_crown', name: 'Gold Arcade Crown', desc: 'Royal pixel crown for your student avatar.', cost: 600, cat: 'AVATAR', previewType: 'accessory', previewKey: 'gold_crown' },
+    { id: 'hair_super', name: 'Platinum Super Hair', desc: 'Golden spiked power-up hairstyle.', cost: 650, cat: 'AVATAR', previewType: 'hair', previewKey: 'hair_super' },
+    { id: 'judge_wig', name: 'Powdered Judge Wig', desc: 'Unlockable for BOTH Student & Professor!', cost: 750, cat: 'AVATAR', previewType: 'accessory', previewKey: 'judge_wig' },
+    { id: 'outfit_robe', name: 'Supreme Justice Robe', desc: 'Full courtroom robe with gold trim.', cost: 800, cat: 'AVATAR', previewType: 'top', previewKey: 'outfit_robe' }
   ];
 
   /* ========================================================================
@@ -60,10 +62,13 @@
       turboClears: 0,
       coldCallsSurvived: 0,
       coldCallsMissed: 0,
-      detentionSpins: 0
+      heistsWon: 0
     },
     inClassDate: null,
     inClassValue: true,
+    dayMode: 'day',       // 'day' | 'night'
+    profInRoom: true,
+    schoolMode: true,
     lockoutUntil: 0
   };
 
@@ -110,6 +115,13 @@
     return { level: idx + 1, title: curr.title, xp, nextXp: next ? next.minXp : curr.minXp, progress };
   }
 
+  function getRewardMultiplier() {
+    let m = 1;
+    if (runtime.mode === 'turbo') m *= 2.5;
+    if (runtime.doubleXpGames > 0) m *= 2;
+    return m;
+  }
+
   function awardProgress(baseXp, baseTokens) {
     const mult = getRewardMultiplier();
     const xpGain = Math.round(baseXp * mult);
@@ -123,14 +135,7 @@
       toast(`RANK UP! LVL ${newInfo.level}: ${newInfo.title}`);
       sfx('win');
     }
-  }
-
-  function getRewardMultiplier() {
-    let m = 1;
-    if (runtime.mode === 'turbo') m *= 2.5;
-    if (runtime.doubleXpGames > 0) m *= 2;
-    if (runtime.exileGames > 0) m *= 2;
-    return m;
+    return { xpGain, tokGain };
   }
 
   /* ========================================================================
@@ -144,21 +149,19 @@
   };
 
   function isMobileViewport() {
-    return window.innerWidth <= 860 || (navigator.maxTouchPoints > 0 && window.innerWidth <= 920);
+    return window.innerWidth <= 860 || (navigator.maxTouchPoints > 0 && window.innerWidth <= 900);
   }
 
   function configureAudioForClassStatus(inClass) {
     if (isMobileViewport()) {
-      // Mobile: sound enabled by default; inClass controls physical silent switch bypass
       audio.muted = false;
       try {
-        if ('audioSession' in navigator) {
+        if (navigator.audioSession) {
           navigator.audioSession.type = inClass ? 'ambient' : 'playback';
         }
       } catch (e) {}
     } else {
-      // Desktop: In Class starts strictly muted; Off-Duty unlocks audio
-      audio.muted = !!inClass;
+      audio.muted = !!(inClass && save.schoolMode);
     }
     updateSoundButtonUI();
   }
@@ -170,7 +173,6 @@
       if (AC && !audio.ctx) audio.ctx = new AC();
       if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume();
 
-      // Mobile Off-Duty: tiny silent HTMLAudioElement unlocks WebKit playback channel
       if (isMobileViewport() && !save.inClassValue && !audio.silentAudioEl) {
         const el = document.createElement('audio');
         el.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -261,23 +263,30 @@
   }
 
   /* ========================================================================
-     3. RUNTIME STATE & INPUT MANAGER
+     3. RUNTIME STATE, SINGLE SHARED CANVAS & INPUT MANAGER
      ======================================================================== */
+  // ONE reusable canvas for the entire 200-game feed -> prevents iOS OOM crash!
+  const sharedGameCanvas = document.createElement('canvas');
+  sharedGameCanvas.id = 'active-game-canvas';
+  sharedGameCanvas.className = 'game-canvas';
+
+  const heldKeyCodes = new Set();
+
   const runtime = {
     started: false,
     paused: false,
     mode: 'regular', // 'regular' | 'rocket' | 'turbo'
     dailySeedActive: false,
-    dailyQueue: [],
     feedGames: [],
     activeIndex: 0,
     activeSlide: null,
-    activeCanvas: null,
+    activeCanvas: sharedGameCanvas,
     activeGame: null,
     activeInstance: null,
     score: 0,
     gameOver: false,
-    challengeTarget: null,
+    gameOverLock: 0,     // Longer lose-screen pause (1.2s) before restart allowed
+    awaitingStart: false, // Pre-game Controls Card pause in Regular mode
 
     // Desktop Stealth / Lecture Hall / Disguise
     suspicion: 0,
@@ -285,11 +294,11 @@
     disguiseActive: false,
     fakeTyping: false,
     fakeTypeCursor: 0,
-    wireframeLockUntil: 0,
-    exileGames: 0,
+    fakeTypeWordCount: 3428,
+    fakeTypePages: 1,
     doubleXpGames: 0,
-    activeDebuff: null, // 'invert' | 'dust' | 'slips' | null
     currentBoardSlide: null,
+    lastWheelSwitchTs: 0,
 
     // Rocket Docket / Turbo Docket
     docket: {
@@ -299,29 +308,36 @@
       speed: 1.0,
       timeLeft: 5.5,
       duration: 5.5,
-      outcome: null, // 'win' | 'lose' | null
+      outcome: null,
       isBoss: false,
+      introHold: 0,       // Freezes game & timer until WarioWare command finishes!
       inIntermission: false,
       interKind: 'win',
       interElapsed: 0,
-      interDuration: 1.45,
+      interDuration: 1.85,
       objectionHold: 0,
       readyPause: 0,
+      gameOverScreen: false,
+      runScore: 0,
+      runXp: 0,
+      runTokens: 0,
       frame: 0,
       lastTickBeat: 4
     },
 
-    // Cold Call & Detention locks
+    // Active Cold Call / Lockout / Recovery Roulette state
     coldCallActive: false,
+    activeColdCall: null, // { question, profName, timeLeft, stage: 'question' | 'don' | 'lockout' }
     detentionActive: false,
+    activeHeistHandler: null, // Direct input callback for Recovery Minigames
     lockoutInterval: null,
 
     // Game Select UI state
     gsFilterMode: 'pack', // 'pack' | 'all' | 'fav'
+    gsSelectedPack: 'ALL',
     gsSearch: '',
     activePadTab: 'avatars',
 
-    // Frame timing
     lastTs: 0,
     frame: 0
   };
@@ -360,90 +376,117 @@
   }
 
   /* ========================================================================
-     4. BUILT-IN FALLBACK GAME (ONLY IF PACKS HAVEN'T BEEN COMMITTED YET)
+     4. CLASSROOM ENVIRONMENT TOGGLES (DAY/NIGHT, PROF IN/OUT, SCHOOL MODE)
      ======================================================================== */
-  function createFallbackStarterPack() {
-    return {
-      id: 'pack-00',
-      num: 'STARTER',
-      name: 'Starter Test Cartridge',
-      accent: '#2dd4bf',
-      games: [
-        {
-          id: 'starter-stack',
-          title: 'STACK DROP',
-          desc: 'Drop moving neon slabs with pixel precision to build a towering stack.',
-          command: 'STACK 3!',
-          mobileControl: 'tap-anywhere',
-          controlsHint: 'SPACE / TAP TO DROP SLAB',
-          create(api) {
-            const blocks = [{ x: 110, w: 140 }];
-            let mover = { x: 40, w: 140, dir: 1, speed: 185 * api.speed };
-            let dropped = 0;
-            let dead = false;
-            return {
-              update(dt, inp, w) {
-                if (dead) return;
-                mover.x += mover.dir * mover.speed * dt;
-                if (mover.x < 16) { mover.x = 16; mover.dir = 1; }
-                if (mover.x + mover.w > w - 16) { mover.x = w - 16 - mover.w; mover.dir = -1; }
-                if (inp.actionJustPressed || inp.pointerJustDown) {
-                  const prev = blocks[blocks.length - 1];
-                  const left = Math.max(prev.x, mover.x);
-                  const right = Math.min(prev.x + prev.w, mover.x + mover.w);
-                  const overlap = right - left;
-                  if (overlap < 10) {
-                    dead = true;
-                    api.sfx('fail');
-                    api.lose();
-                  } else {
-                    blocks.push({ x: left, w: overlap });
-                    dropped++;
-                    api.addScore(100);
-                    api.sfx('score');
-                    mover.w = overlap;
-                    mover.speed = Math.min(420, mover.speed + 16);
-                    if (api.isDocket && dropped >= (api.mode === 'turbo' ? 3 : 2)) {
-                      api.win();
-                    }
-                  }
-                }
-              },
-              draw(ctx, w, h) {
-                ctx.fillStyle = '#0b1120';
-                ctx.fillRect(0, 0, w, h);
-                const baseY = h - 74;
-                const rowH = 22;
-                const camShift = Math.max(0, (blocks.length - 7) * rowH);
-                blocks.forEach((b, i) => {
-                  const y = baseY - i * rowH + camShift;
-                  ctx.fillStyle = i % 2 === 0 ? '#2dd4bf' : '#38bdf8';
-                  ctx.fillRect(b.x, y, b.w, rowH - 3);
-                });
-                const curY = baseY - blocks.length * rowH + camShift;
-                ctx.fillStyle = '#fbbf24';
-                ctx.fillRect(mover.x, curY, mover.w, rowH - 3);
-              }
-            };
-          }
-        }
-      ]
-    };
+  function applyEnvironmentClasses() {
+    const mobile = isMobileViewport();
+
+    // Mobile memory guard: shrink hidden lecture hall canvas to 1x1 so iOS saves GPU RAM
+    const hallCanvas = document.getElementById('hall-canvas');
+    if (hallCanvas) {
+      if (mobile) {
+        if (hallCanvas.width !== 1) { hallCanvas.width = 1; hallCanvas.height = 1; }
+      } else if (hallCanvas.width < 900) {
+        hallCanvas.width = 960;
+        hallCanvas.height = 540;
+      }
+    }
+
+    document.body.classList.toggle('theme-day', save.dayMode !== 'night');
+    document.body.classList.toggle('theme-night', save.dayMode === 'night');
+
+    const schoolOn = !!save.schoolMode && !mobile;
+    const profIn = !!save.profInRoom && schoolOn;
+
+    document.body.classList.toggle('school-mode-off', !save.schoolMode && !mobile);
+    document.body.classList.toggle('prof-gone', save.schoolMode && !save.profInRoom && !mobile);
+
+    // Update top-left quick toggle labels
+    const dayBtn = document.getElementById('btn-toggle-daynight');
+    if (dayBtn) dayBtn.textContent = save.dayMode === 'night' ? '☾ NIGHT' : '☀ DAY';
+
+    const profBtn = document.getElementById('btn-toggle-prof');
+    if (profBtn) profBtn.textContent = save.profInRoom ? 'PROF: IN' : 'PROF: OUT';
+
+    const schoolBtn = document.getElementById('btn-toggle-school');
+    if (schoolBtn) schoolBtn.textContent = save.schoolMode ? 'SCHOOL: ON' : 'SCHOOL: OFF';
+
+    // Lean-in floating bar when Professor is out or School Mode is OFF
+    const leanBar = document.getElementById('lean-in-bar');
+    const leanLbl = document.getElementById('lean-in-label');
+    const leanProfBtn = document.getElementById('btn-lean-prof-back');
+    const leanSchoolBtn = document.getElementById('btn-lean-school-on');
+
+    if (leanBar && !mobile) {
+      if (!save.schoolMode) {
+        leanBar.classList.remove('hidden');
+        if (leanLbl) leanLbl.textContent = 'PURE ARCADE MODE — SCHOOL OFF';
+        leanProfBtn?.classList.add('hidden');
+        leanSchoolBtn?.classList.remove('hidden');
+      } else if (!save.profInRoom) {
+        leanBar.classList.remove('hidden');
+        if (leanLbl) leanLbl.textContent = 'PROFESSOR STEPPED OUT — LEANED IN';
+        leanProfBtn?.classList.remove('hidden');
+        leanSchoolBtn?.classList.add('hidden');
+      } else {
+        leanBar.classList.add('hidden');
+      }
+    }
+
+    if (!profIn) {
+      runtime.suspicion = 0;
+      runtime.glancingUp = false;
+      document.body.classList.remove('glancing-up');
+      document.getElementById('glance-banner')?.classList.add('hidden');
+      updateSuspicionUI();
+    }
+
+    if (window.PixelStudio) {
+      window.PixelStudio.setHallTelemetry({
+        dayMode: save.dayMode,
+        profInRoom: profIn,
+        schoolMode: schoolOn,
+        suspicion: runtime.suspicion
+      });
+    }
+
+    // Re-sync game canvas size after lean-in zoom transition settles
+    setTimeout(() => syncCanvasSize(sharedGameCanvas), 310);
+  }
+
+  function toggleDayNight() {
+    save.dayMode = save.dayMode === 'night' ? 'day' : 'night';
+    persistSave();
+    applyEnvironmentClasses();
+    toast(save.dayMode === 'night' ? 'CLASSROOM: NIGHT LECTURE' : 'CLASSROOM: DAYLIGHT');
+  }
+
+  function toggleProfInRoom() {
+    save.profInRoom = !save.profInRoom;
+    persistSave();
+    applyEnvironmentClasses();
+    toast(save.profInRoom ? 'PROFESSOR RETURNED TO ROOM' : 'PROFESSOR LEFT — LEANED IN (NO SUSPICION)');
+  }
+
+  function toggleSchoolMode() {
+    save.schoolMode = !save.schoolMode;
+    if (!save.schoolMode && runtime.disguiseActive) exitDisguiseMode();
+    configureAudioForClassStatus(save.inClassValue);
+    persistSave();
+    applyEnvironmentClasses();
+    toast(save.schoolMode ? 'SCHOOL MODE: ON' : 'SCHOOL MODE: OFF (PURE ARCADE)');
   }
 
   /* ========================================================================
-     5. PROCEDURAL THUMBNAIL CACHE FOR GAME SELECT CARDS
+     5. MOBILE-SAFE LAZY THUMBNAIL CACHE (DATA-URL IMAGES — ZERO OOM!)
      ======================================================================== */
-  const thumbCache = new Map();
+  const thumbDataCache = new Map();
+  let thumbObserver = null;
 
-  function renderGameThumbnail(canvas, game) {
-    if (!canvas || !game) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-
-    if (thumbCache.has(game.id)) {
-      ctx.drawImage(thumbCache.get(game.id), 0, 0, w, h);
+  function renderGameThumbnailIntoImg(imgEl, game) {
+    if (!imgEl || !game) return;
+    if (thumbDataCache.has(game.id)) {
+      imgEl.src = thumbDataCache.get(game.id);
       return;
     }
 
@@ -452,37 +495,42 @@
     off.height = 96;
     const octx = off.getContext('2d');
 
-    // Run either custom game thumbnail or snapshot frame #8 of the actual game!
     if (typeof game.drawThumb === 'function') {
-      try {
-        game.drawThumb(octx, off.width, off.height, game.accent || '#2dd4bf');
-      } catch (e) {}
+      try { game.drawThumb(octx, 160, 96, game.accent || '#2dd4bf'); } catch (e) {}
     } else if (typeof game.create === 'function') {
+      const snap = document.createElement('canvas');
+      snap.width = 320;
+      snap.height = 320;
+      const sctx = snap.getContext('2d');
       try {
         const dummyApi = makeGameApi(game, { preview: true });
         const inst = game.create(dummyApi);
-        const dummyInput = Object.assign({}, input, {
+        const dummyInput = {
           left: false, right: false, up: false, down: false, action: false,
-          actionJustPressed: false, pointerDown: false, pointerJustDown: false, dragDeltaX: 0
-        });
-        for (let i = 0; i < 6; i++) {
-          if (inst.update) inst.update(0.032, dummyInput, 360, 360);
+          actionJustPressed: false, leftJustPressed: false, rightJustPressed: false,
+          upJustPressed: false, downJustPressed: false, pointerX: 0.5, pointerY: 0.5,
+          pointerDown: false, pointerJustDown: false, dragDeltaX: 0
+        };
+        for (let i = 0; i < 4; i++) {
+          if (inst.update) inst.update(0.032, dummyInput, 320, 320);
         }
-        const snap = document.createElement('canvas');
-        snap.width = 360;
-        snap.height = 360;
-        const sctx = snap.getContext('2d');
-        if (inst.draw) inst.draw(sctx, 360, 360);
-        octx.drawImage(snap, 0, 56, 360, 216, 0, 0, off.width, off.height);
+        if (inst.draw) inst.draw(sctx, 320, 320);
+        octx.drawImage(snap, 0, 48, 320, 192, 0, 0, 160, 96);
       } catch (e) {
-        drawFallbackThumb(octx, off.width, off.height, game);
+        drawFallbackThumb(octx, 160, 96, game);
       }
+      // Immediately release scratch GPU buffer!
+      snap.width = 0;
+      snap.height = 0;
     } else {
-      drawFallbackThumb(octx, off.width, off.height, game);
+      drawFallbackThumb(octx, 160, 96, game);
     }
 
-    thumbCache.set(game.id, off);
-    ctx.drawImage(off, 0, 0, w, h);
+    const url = off.toDataURL('image/png');
+    off.width = 0;
+    off.height = 0;
+    thumbDataCache.set(game.id, url);
+    imgEl.src = url;
   }
 
   function drawFallbackThumb(ctx, w, h, game) {
@@ -490,7 +538,7 @@
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = game.accent || '#2dd4bf';
     ctx.fillRect(0, 0, w, 6);
-    ctx.font = 'bold 14px "Silkscreen", monospace';
+    ctx.font = 'bold 13px "Silkscreen", monospace';
     ctx.fillText(game.packNum || 'ARCADE', 12, 34);
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 18px "Jersey 10", monospace';
@@ -498,15 +546,42 @@
   }
 
   /* ========================================================================
-     6. FEED BUILDER & VIRTUALIZED GAME LIFECYCLE
+     6. ORDERED PACK LIST & SINGLE-CANVAS TIKTOK FEED BUILDER
      ======================================================================== */
+  function getOrderedPacks() {
+    const manifest = (window.DeweyArcade && window.DeweyArcade.manifest) || [];
+    const registered = window.DeweyArcade ? window.DeweyArcade.packs : new Map();
+    const out = [];
+    const seen = new Set();
+
+    // Follow exact P01 -> P20 manifest order first
+    manifest.forEach((m) => {
+      if (registered.has(m.id)) {
+        out.push(registered.get(m.id));
+        seen.add(m.id);
+      }
+    });
+
+    // Append any custom Pack 21+ added later
+    registered.forEach((pack, id) => {
+      if (!seen.has(id)) out.push(pack);
+    });
+    return out;
+  }
+
+  function getOrderedAllGames() {
+    const games = [];
+    getOrderedPacks().forEach((p) => games.push(...p.games));
+    return games;
+  }
+
   function isPackEnabled(packId) {
     if (save.enabledPacks[packId] === undefined) return true;
     return !!save.enabledPacks[packId];
   }
 
   function getEnabledGamesPool() {
-    const all = window.DeweyArcade.games || [];
+    const all = getOrderedAllGames();
     const filtered = all.filter((g) => isPackEnabled(g.packId));
     return filtered.length ? filtered : all;
   }
@@ -533,7 +608,7 @@
 
   function getDailySeedNumber() {
     const str = todayStr().replace(/-/g, '');
-    return parseInt(str, 10) || 20261228;
+    return parseInt(str, 10) || 20261229;
   }
 
   let slideObserver = null;
@@ -543,22 +618,21 @@
     if (!feed) return;
     restoreCanvasFromDisguise();
 
-    runtime.feedGames = gamesList.length ? gamesList.slice() : getEnabledGamesPool();
+    runtime.feedGames = gamesList.length ? gamesList.slice() : shuffleArray(getEnabledGamesPool());
     feed.innerHTML = '';
 
     if (slideObserver) slideObserver.disconnect();
 
+    // Create 200 ultra-lightweight empty <div> slides (ONE shared canvas moves into active slide!)
+    const frag = document.createDocumentFragment();
     runtime.feedGames.forEach((game, idx) => {
       const slide = document.createElement('div');
       slide.className = 'game-slide';
       slide.dataset.index = String(idx);
       slide.dataset.gameId = game.id;
-
-      const canvas = document.createElement('canvas');
-      canvas.className = 'game-canvas';
-      slide.appendChild(canvas);
-      feed.appendChild(slide);
+      frag.appendChild(slide);
     });
+    feed.appendChild(frag);
 
     slideObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -590,6 +664,11 @@
     const clamped = ((idx % runtime.feedGames.length) + runtime.feedGames.length) % runtime.feedGames.length;
     const target = feed.children[clamped];
     if (target) {
+      if (runtime.disguiseActive) {
+        // Direct switch when in Disguise Mode (feed is hidden behind disguise shell)
+        activateSlide(clamped);
+        return;
+      }
       target.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'start' });
     }
     if (instant) activateSlide(clamped);
@@ -599,14 +678,14 @@
     const feed = document.getElementById('arcade-feed');
     if (!feed || !runtime.feedGames[idx]) return;
 
-    restoreCanvasFromDisguise();
     runtime.activeIndex = idx;
     runtime.activeSlide = feed.children[idx];
-    runtime.activeCanvas = runtime.activeSlide.querySelector('canvas');
     runtime.activeGame = runtime.feedGames[idx];
 
     if (runtime.disguiseActive) {
       mountCanvasIntoDisguise();
+    } else if (runtime.activeSlide && sharedGameCanvas.parentElement !== runtime.activeSlide) {
+      runtime.activeSlide.appendChild(sharedGameCanvas);
     }
 
     startCurrentGameInstance();
@@ -619,9 +698,7 @@
       ? seededRandom(getDailySeedNumber() + runtime.activeIndex * 97 + runtime.docket.stage * 13)
       : Math.random;
 
-    const speedMult = isPreview
-      ? 1
-      : (runtime.mode === 'regular' ? 1.0 : runtime.docket.speed) * (runtime.exileGames > 0 ? 1.4 : 1.0);
+    const speedMult = isPreview ? 1 : (runtime.mode === 'regular' ? 1.0 : runtime.docket.speed);
 
     return {
       mode: isPreview ? 'regular' : runtime.mode,
@@ -639,6 +716,7 @@
       addScore(delta) {
         if (isPreview) return;
         runtime.score = Math.max(0, runtime.score + Math.floor(delta));
+        if (runtime.docket.active) runtime.docket.runScore += Math.floor(delta);
         updateScoreHUD();
       },
       win() {
@@ -663,6 +741,7 @@
           }
         } else if (!runtime.gameOver) {
           runtime.gameOver = true;
+          runtime.gameOverLock = 1.25; // Longer lose-screen hold before restarting!
           finalizeRegularRun();
         }
       },
@@ -681,35 +760,59 @@
     };
   }
 
-  function startCurrentGameInstance() {
+  function startCurrentGameInstance(skipControlsBanner) {
     const game = runtime.activeGame;
     if (!game) return;
 
     runtime.score = 0;
     runtime.gameOver = false;
+    runtime.gameOverLock = 0;
     resetHeldInputs();
-    clearChaosDebuffUI();
-
-    if (runtime.activeDebuff === 'slips') spawnDetentionSlips();
 
     const api = makeGameApi(game);
     runtime.activeInstance = typeof game.create === 'function' ? game.create(api) : null;
 
-    // Update Top HUD & Hints
-    const packBadge = document.getElementById('hud-pack-badge');
+    // Update Top HUD (Game Title ONLY — Pack Name never shown on game screen!)
     const titleEl = document.getElementById('hud-game-title');
     const hintEl = document.getElementById('hud-control-hint');
-    if (packBadge) packBadge.textContent = game.packNum || 'PACK';
+    const controlText = isMobileViewport()
+      ? mobileHintFor(game.mobileControl)
+      : game.controlsHint;
+
     if (titleEl) titleEl.textContent = game.title;
     if (hintEl) {
       hintEl.textContent = isMobileViewport()
-        ? `${mobileHintFor(game.mobileControl)} • SWIPE ↑ NEXT`
-        : `${game.controlsHint} • ↑/↓ NEXT GAME`;
+        ? `${controlText} • SWIPE ↑ NEXT`
+        : `${controlText} • ↑/↓ NEXT GAME`;
+    }
+
+    // Show clear Pre-Game Controls Card before starting in Regular Mode
+    const pgBanner = document.getElementById('pregame-controls-banner');
+    if (runtime.started && runtime.mode === 'regular' && !runtime.disguiseActive && !skipControlsBanner && pgBanner) {
+      runtime.awaitingStart = true;
+      document.getElementById('pg-ctrl-title').textContent = game.title;
+      document.getElementById('pg-ctrl-keys').textContent = controlText;
+      document.getElementById('pg-ctrl-sub').textContent = isMobileViewport()
+        ? 'TAP SCREEN TO START!'
+        : 'PRESS [SPACE] / GAME KEY OR CLICK TO START!';
+      pgBanner.classList.remove('hidden');
+    } else {
+      runtime.awaitingStart = false;
+      pgBanner?.classList.add('hidden');
     }
 
     updateFavoriteButtonUI();
     updateScoreHUD();
-    syncCanvasSize(runtime.activeCanvas);
+    syncCanvasSize(sharedGameCanvas);
+
+    // Draw initial preview frame immediately behind the controls banner
+    if (runtime.activeInstance && typeof runtime.activeInstance.draw === 'function') {
+      const { w, h } = syncCanvasSize(sharedGameCanvas);
+      const ctx = sharedGameCanvas.getContext('2d');
+      ctx.save();
+      try { runtime.activeInstance.draw(ctx, w, h); } catch (e) {}
+      ctx.restore();
+    }
 
     if (runtime.started) {
       save.stats.gamesPlayed++;
@@ -717,9 +820,16 @@
     }
   }
 
+  function dismissPreGameBanner() {
+    if (!runtime.awaitingStart) return;
+    runtime.awaitingStart = false;
+    document.getElementById('pregame-controls-banner')?.classList.add('hidden');
+    sfx('blip');
+  }
+
   function mobileHintFor(profile) {
-    if (profile === 'horiz-drag') return 'DRAG LEFT/RIGHT TO STEER';
-    if (profile === 'tap-zones') return 'HOLD LEFT / RIGHT HALF TO MOVE';
+    if (profile === 'horiz-drag') return 'DRAG LEFT / RIGHT TO STEER';
+    if (profile === 'tap-zones') return 'TAP / HOLD LEFT OR RIGHT HALF';
     return 'TAP SCREEN FOR ACTION';
   }
 
@@ -734,27 +844,10 @@
     if (runtime.score > 0) {
       awardProgress(Math.min(120, 15 + Math.floor(runtime.score / 30)), Math.min(35, 5 + Math.floor(runtime.score / 100)));
     }
-    consumePostGameModifiers();
+    if (runtime.doubleXpGames > 0) runtime.doubleXpGames--;
+    updateHallStatusPill();
     updateScoreHUD();
     persistSave();
-  }
-
-  function consumePostGameModifiers() {
-    if (runtime.activeDebuff) {
-      runtime.activeDebuff = null;
-      clearChaosDebuffUI();
-    }
-    if (runtime.exileGames > 0) {
-      runtime.exileGames--;
-      if (runtime.exileGames === 0) {
-        document.body.classList.remove('front-row-exile');
-        toast('EXILE SURVIVED! BACK TO THE BACK ROW.');
-      }
-    }
-    if (runtime.doubleXpGames > 0) {
-      runtime.doubleXpGames--;
-    }
-    updateHallStatusPill();
   }
 
   function updateScoreHUD() {
@@ -767,15 +860,15 @@
     if (hiEl) hiEl.textContent = String(best);
     if (gMetrics) {
       const f = runtime.mode === 'regular' ? 1 : runtime.docket.stage;
-      gMetrics.textContent = `METRIC: ${runtime.score} | FACTOR: ${f}`;
+      gMetrics.textContent = `M: ${runtime.score} | F: ${f}`;
     }
   }
 
   function syncCanvasSize(canvas) {
     if (!canvas) return { w: 360, h: 360 };
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(240, Math.round(rect.width || 420));
-    const h = Math.max(200, Math.round(rect.height || 360));
+    const w = Math.max(180, Math.round(rect.width || 420));
+    const h = Math.max(44, Math.round(rect.height || 360));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -793,10 +886,11 @@
   }
 
   /* ========================================================================
-     7. ROCKET DOCKET & TURBO DOCKET MODE ENGINE
-        Bottom Chalk-Line Slam Timer + "OBJECTION!" Burst + Intermissions
+     7. ROCKET DOCKET & TURBO DOCKET ENGINE
+        Frozen Command Intros • Giant Life-Lost Alert • Full Lose Screen •
+        Aspect-Locked Intermission & Bottom Chalk-Line Slam Timer
      ======================================================================== */
-  function startDocketMode(turbo) {
+  function startDocketMode(turbo, firstGameId) {
     closeNotepad();
     hideTitleScreen();
 
@@ -810,19 +904,33 @@
     d.lives = 3;
     d.speed = turbo ? 1.45 : 1.0;
     d.inIntermission = false;
+    d.introHold = 0;
     d.objectionHold = 0;
     d.readyPause = 0;
+    d.gameOverScreen = false;
     d.outcome = null;
+    d.runScore = 0;
+    d.runXp = 0;
+    d.runTokens = 0;
 
     document.getElementById('reg-hud-center')?.classList.add('hidden');
     document.getElementById('rd-hud-center')?.classList.remove('hidden');
     document.getElementById('rd-bottom-timer')?.classList.remove('hidden');
+    document.getElementById('rd-gameover-overlay')?.classList.add('hidden');
+    document.getElementById('pregame-controls-banner')?.classList.add('hidden');
 
     const pill = document.getElementById('rd-mode-pill');
     if (pill) pill.textContent = turbo ? 'TURBO DOCKET • 2.5× XP' : 'ROCKET DOCKET';
 
-    const pool = shuffleArray(getEnabledGamesPool());
-    buildFeed(pool);
+    const enabled = getEnabledGamesPool();
+    let pool = shuffleArray(enabled);
+    if (firstGameId) {
+      const target = window.DeweyArcade.gamesById.get(firstGameId);
+      if (target) {
+        pool = [target, ...pool.filter((g) => g.id !== firstGameId)];
+      }
+    }
+    buildFeed(pool, firstGameId || undefined);
     launchDocketStage();
   }
 
@@ -830,6 +938,8 @@
     runtime.mode = 'regular';
     runtime.docket.active = false;
     runtime.docket.inIntermission = false;
+    runtime.docket.gameOverScreen = false;
+    runtime.docket.introHold = 0;
 
     document.body.classList.remove('mode-rocket-docket', 'mode-turbo-docket');
     document.body.classList.add('mode-regular');
@@ -838,8 +948,10 @@
     document.getElementById('rd-hud-center')?.classList.add('hidden');
     document.getElementById('rd-bottom-timer')?.classList.add('hidden');
     document.getElementById('rd-intermission')?.classList.add('hidden');
+    document.getElementById('rd-life-lost-alert')?.classList.add('hidden');
     document.getElementById('rd-banner-overlay')?.classList.add('hidden');
     document.getElementById('rd-objection-burst')?.classList.add('hidden');
+    document.getElementById('rd-gameover-overlay')?.classList.add('hidden');
     document.getElementById('gdoc-rd-progress-track')?.classList.add('hidden');
     document.getElementById('gdoc-rd-status')?.classList.add('hidden');
   }
@@ -853,35 +965,54 @@
       ? Math.min(2.2, 1.45 + tier * 0.14)
       : Math.min(1.85, 1.0 + tier * 0.13);
 
-    const baseSec = d.isBoss ? (turbo ? 6.5 : 8.5) : (turbo ? 4.3 : 5.6);
-    d.duration = Math.max(2.6, baseSec / (1 + tier * 0.12));
+    const baseSec = d.isBoss ? (turbo ? 6.5 : 8.5) : (turbo ? 4.4 : 5.6);
+    d.duration = Math.max(2.8, baseSec / (1 + tier * 0.12));
     d.timeLeft = d.duration;
     d.outcome = null;
     d.objectionHold = 0;
     d.lastTickBeat = 4;
 
+    // WarioWare-style Intro Hold: freezes game & timer until command finishes!
+    d.introHold = turbo ? 1.05 : 1.35;
+
     const nextIdx = (d.stage - 1) % runtime.feedGames.length;
     scrollToSlide(nextIdx, true);
     updateDocketHUD();
 
-    // Show giant 2-word imperative command stamp!
     const banner = document.getElementById('rd-banner-overlay');
     const sub = document.getElementById('rd-banner-sub');
     const txt = document.getElementById('rd-banner-text');
-    const cmd = (runtime.activeGame && runtime.activeGame.command) || 'WIN IT!';
+    const ctrl = document.getElementById('rd-banner-ctrl');
+    const game = runtime.activeGame;
+    const cmd = (game && game.command) || 'WIN IT!';
+    const hint = game ? (isMobileViewport() ? mobileHintFor(game.mobileControl) : game.controlsHint) : '';
+
+    // Render full timer at 100% during intro hold
+    const tCanvas = document.getElementById('rd-timer-canvas');
+    if (tCanvas && window.PixelStudio && !runtime.disguiseActive) {
+      syncCanvasSize(tCanvas);
+      window.PixelStudio.renderBottomTimer(tCanvas, {
+        progress: 1,
+        turbo,
+        slammed: false,
+        isBoss: d.isBoss,
+        frame: d.frame
+      });
+    }
 
     if (runtime.disguiseActive) {
       const gStatus = document.getElementById('gdoc-rd-status');
       if (gStatus) {
         gStatus.classList.remove('hidden');
-        gStatus.textContent = `Exhibit #${String(d.stage).padStart(2, '0')} — ${cmd} (Pass Reserve: ${d.lives})`;
+        gStatus.textContent = `Exhibit #${String(d.stage).padStart(2, '0')} — ${cmd} (${hint})`;
       }
       document.getElementById('gdoc-rd-progress-track')?.classList.remove('hidden');
     } else if (banner && sub && txt) {
       sub.textContent = d.isBoss ? `BOSS DOCKET #${d.stage}` : `DOCKET #${String(d.stage).padStart(2, '0')}`;
       txt.textContent = cmd;
+      if (ctrl) ctrl.textContent = hint;
       banner.classList.remove('hidden');
-      setTimeout(() => banner.classList.add('hidden'), turbo ? 620 : 820);
+      sfx('blip');
     }
   }
 
@@ -902,34 +1033,38 @@
 
   function tickDocket(dt) {
     const d = runtime.docket;
-    if (!d.active) return;
+    if (!d.active || d.gameOverScreen) return;
     d.frame++;
 
-    // Mid-rush return grace beat after surviving a Cold Call
+    // Mid-rush return grace beat after Cold Call
     if (d.readyPause > 0) {
       d.readyPause -= dt;
       return;
     }
 
-    // Active Case-Folder Intermission between microgames
+    // Longer WarioWare Case-Folder Intermission between games
     if (d.inIntermission) {
       d.interElapsed += dt;
       const t = Math.min(1, d.interElapsed / d.interDuration);
       if (!runtime.disguiseActive && window.PixelStudio) {
-        window.PixelStudio.renderIntermission(document.getElementById('rd-intermission-canvas'), {
+        const iCanvas = document.getElementById('rd-intermission-canvas');
+        syncCanvasSize(iCanvas);
+        window.PixelStudio.renderIntermission(iCanvas, {
           kind: d.interKind,
           turbo: runtime.mode === 'turbo',
           t,
           frame: d.frame,
           stage: d.stage,
-          speed: d.speed
+          speed: d.speed,
+          lives: d.lives
         });
       }
       if (d.interElapsed >= d.interDuration) {
         d.inIntermission = false;
         document.getElementById('rd-intermission')?.classList.add('hidden');
+        document.getElementById('rd-life-lost-alert')?.classList.add('hidden');
         if (d.lives <= 0) {
-          finishDocketRun();
+          showDocketLoseScreen();
         } else {
           launchDocketStage();
         }
@@ -937,11 +1072,24 @@
       return;
     }
 
+    // FROZEN INTRO COMMAND CARD — Neither game nor timer moves until done!
+    if (d.introHold > 0) {
+      d.introHold -= dt;
+      if (d.introHold <= 0) {
+        d.introHold = 0;
+        document.getElementById('rd-banner-overlay')?.classList.add('hidden');
+        resetHeldInputs();
+      }
+      return;
+    }
+
     // Holding zero-second "OBJECTION!" comic burst
     if (d.objectionHold > 0) {
       d.objectionHold -= dt;
-      if (window.PixelStudio && !runtime.disguiseActive) {
-        window.PixelStudio.renderBottomTimer(document.getElementById('rd-timer-canvas'), {
+      const tCanvas = document.getElementById('rd-timer-canvas');
+      if (tCanvas && window.PixelStudio && !runtime.disguiseActive) {
+        syncCanvasSize(tCanvas);
+        window.PixelStudio.renderBottomTimer(tCanvas, {
           progress: 0,
           turbo: runtime.mode === 'turbo',
           slammed: true,
@@ -956,23 +1104,23 @@
       return;
     }
 
-    // Drain microgame clock
+    // Active microgame timer countdown
     d.timeLeft -= dt;
     const progress = Math.max(0, d.timeLeft / d.duration);
 
-    // 3 - 2 - 1 tick audio
     const secsLeft = Math.ceil(d.timeLeft);
     if (secsLeft <= 3 && secsLeft > 0 && secsLeft < d.lastTickBeat) {
       d.lastTickBeat = secsLeft;
       sfx('tick');
     }
 
-    // Render Bottom Chalk-Line Slam Timer (or monochrome Disguise ruler)
     if (runtime.disguiseActive) {
       const fill = document.getElementById('gdoc-rd-progress-fill');
       if (fill) fill.style.width = `${(progress * 100).toFixed(1)}%`;
     } else if (window.PixelStudio) {
-      window.PixelStudio.renderBottomTimer(document.getElementById('rd-timer-canvas'), {
+      const tCanvas = document.getElementById('rd-timer-canvas');
+      syncCanvasSize(tCanvas);
+      window.PixelStudio.renderBottomTimer(tCanvas, {
         progress,
         turbo: runtime.mode === 'turbo',
         slammed: false,
@@ -981,15 +1129,13 @@
       });
     }
 
-    // Immediate finish on early win/loss, OR slam "OBJECTION!" at 0
-    if (d.outcome === 'win' && d.timeLeft > 0.35) {
+    if (d.outcome === 'win' && d.timeLeft > 0.3) {
       concludeDocketStage(true);
     } else if (d.outcome === 'lose') {
       concludeDocketStage(false);
     } else if (d.timeLeft <= 0) {
-      // Zero-second Slam!
       d.timeLeft = 0;
-      d.objectionHold = runtime.disguiseActive ? 0.35 : 0.65;
+      d.objectionHold = runtime.disguiseActive ? 0.35 : 0.72;
       sfx('slam');
       triggerScreenShake();
       if (!runtime.disguiseActive) {
@@ -1004,10 +1150,13 @@
   function concludeDocketStage(won) {
     const d = runtime.docket;
     const turbo = runtime.mode === 'turbo';
-    consumePostGameModifiers();
+    if (runtime.doubleXpGames > 0) runtime.doubleXpGames--;
+    updateHallStatusPill();
 
     if (won) {
-      awardProgress(d.isBoss ? 80 : 30, d.isBoss ? 25 : 8);
+      const rew = awardProgress(d.isBoss ? 80 : 30, d.isBoss ? 25 : 8);
+      d.runXp += rew.xpGain;
+      d.runTokens += rew.tokGain;
       if (d.isBoss) {
         if (d.lives < 4) d.lives++;
         if (turbo) save.stats.turboClears++;
@@ -1020,20 +1169,20 @@
     } else {
       d.lives = Math.max(0, d.lives - 1);
       sfx('fail');
+      triggerScreenShake();
     }
 
     persistSave();
     updateDocketHUD();
 
-    // Choose intermission cutscene type
     let kind = won ? 'win' : 'loss';
     let stamp = won ? 'SUSTAINED!' : 'OVERRULED!';
     let sub = won ? `ADVANCING TO DOCKET #${String(d.stage).padStart(2, '0')}` : `HALL PASSES LEFT: ${d.lives}`;
 
     if (d.lives <= 0) {
       kind = 'loss';
-      stamp = 'CASE DISMISSED!';
-      sub = `CLEARED ${d.stage - 1} DOCKETS • TAP RETRY TO RUN IT BACK`;
+      stamp = 'OUT OF PASSES!';
+      sub = 'CALCULATING FINAL VERDICT...';
     } else if (won && d.stage % 10 === 0) {
       kind = 'boss';
       stamp = 'BOSS DOCKET!';
@@ -1041,68 +1190,80 @@
     } else if (won && (d.stage - 1) % 4 === 0) {
       kind = 'speed';
       stamp = turbo ? 'TURBO SPEED UP!' : 'SPEED UP!';
-      sub = 'FASTER CHALK RAIL — STAY SHARP!';
+      sub = 'FASTER CHALK RAIL — LOCK IN!';
     }
 
     d.inIntermission = true;
     d.interKind = kind;
     d.interElapsed = 0;
-    d.interDuration = turbo ? 1.05 : 1.45;
+    // Longer WarioWare-feel intermission transitions!
+    d.interDuration = !won ? (turbo ? 1.65 : 2.1) : (turbo ? 1.35 : 1.85);
 
     if (runtime.disguiseActive) {
       const gStatus = document.getElementById('gdoc-rd-status');
-      if (gStatus) gStatus.textContent = `Updating Exhibit #${String(d.stage).padStart(2, '0')}... [${stamp}]`;
+      if (gStatus) gStatus.textContent = `Updating Exhibit #${String(d.stage).padStart(2, '0')}... [${stamp}${!won ? ` • -1 PASS (${d.lives} left)` : ''}]`;
     } else {
       const inter = document.getElementById('rd-intermission');
       const stampEl = document.getElementById('rd-inter-stamp');
       const subEl = document.getElementById('rd-inter-sub');
+      const lostBanner = document.getElementById('rd-life-lost-alert');
+      const lostRem = document.getElementById('rd-life-lost-rem');
+
       if (stampEl) {
         stampEl.textContent = stamp;
         stampEl.className = `rd-inter-stamp ${kind}`;
       }
       if (subEl) subEl.textContent = sub;
+
+      // Huge unmistakably clear Life-Lost Notification!
+      if (lostBanner) {
+        if (!won) {
+          if (lostRem) {
+            lostRem.textContent = d.lives > 0
+              ? `${d.lives} HALL ${d.lives === 1 ? 'PASS' : 'PASSES'} REMAINING`
+              : '0 HALL PASSES LEFT — CASE DISMISSED!';
+          }
+          lostBanner.classList.remove('hidden');
+        } else {
+          lostBanner.classList.add('hidden');
+        }
+      }
+
       inter?.classList.remove('hidden');
     }
   }
 
-  function finishDocketRun() {
-    const cleared = Math.max(0, runtime.docket.stage - 1);
+  function showDocketLoseScreen() {
+    const d = runtime.docket;
+    d.gameOverScreen = true;
+    const cleared = Math.max(0, d.stage - 1);
     const wasTurbo = runtime.mode === 'turbo';
-    toast(`${wasTurbo ? 'TURBO' : 'ROCKET'} DOCKET OVER — ${cleared} STAGES CLEARED!`);
-    exitDocketMode();
-    buildFeed(getEnabledGamesPool());
+
+    if (runtime.disguiseActive) {
+      exitDisguiseMode();
+    }
+
+    document.getElementById('rd-go-kicker').textContent = `${wasTurbo ? 'TURBO DOCKET' : 'ROCKET DOCKET'} • CASE DISMISSED`;
+    document.getElementById('rd-go-stages').textContent = String(cleared);
+    document.getElementById('rd-go-best').textContent = String(save.stats.bestDocketStreak);
+    document.getElementById('rd-go-score').textContent = String(d.runScore);
+    document.getElementById('rd-go-rewards').textContent = `+${d.runXp} XP / ★${d.runTokens}`;
+    document.getElementById('rd-gameover-overlay')?.classList.remove('hidden');
   }
 
   /* ========================================================================
-     8. DESKTOP PROFESSOR SUSPICION, COLD CALLS & DETENTION ROULETTE
+     8. DESKTOP PROFESSOR SUSPICION, COLD CALLS & SECRET B-E-N-O BYPASS
      ======================================================================== */
   function tickSuspicion(dt) {
-    if (isMobileViewport() || !runtime.started || runtime.paused || runtime.coldCallActive || runtime.detentionActive) return;
-
-    // Wireframe forced-disguise countdown
-    if (runtime.wireframeLockUntil > 0) {
-      const rem = Math.ceil((runtime.wireframeLockUntil - Date.now()) / 1000);
-      const pill = document.getElementById('gdoc-lock-pill');
-      if (rem > 0) {
-        if (pill) {
-          pill.classList.remove('hidden');
-          pill.textContent = `Print Layout Lock: ${rem}s`;
-        }
-      } else {
-        runtime.wireframeLockUntil = 0;
-        pill?.classList.add('hidden');
-        toast('PRINT LAYOUT LOCK EXPIRED — [TAB] UNLOCKED');
-      }
-    }
+    if (isMobileViewport() || !save.schoolMode || !save.profInRoom) return;
+    if (!runtime.started || runtime.paused || runtime.coldCallActive || runtime.detentionActive) return;
 
     if (runtime.glancingUp) {
-      runtime.suspicion = Math.max(0, runtime.suspicion - 18 * dt);
+      runtime.suspicion = Math.max(0, runtime.suspicion - 19 * dt);
     } else if (runtime.disguiseActive && runtime.fakeTyping) {
-      runtime.suspicion = Math.max(0, runtime.suspicion - 14 * dt);
+      runtime.suspicion = Math.max(0, runtime.suspicion - 15 * dt);
     } else {
-      // Passive + active climb
       let rate = runtime.disguiseActive ? 1.05 : 2.35;
-      if (runtime.exileGames > 0) rate *= 1.5;
       if (input.action || input.left || input.right) rate *= 1.35;
       runtime.suspicion = Math.min(100, runtime.suspicion + rate * dt);
     }
@@ -1130,15 +1291,17 @@
 
     if (gPill) {
       const stageWord = pct >= 85 ? 'Comment Pending' : pct >= 55 ? 'Viewing' : pct >= 25 ? 'Reviewing' : 'Editing';
-      gPill.textContent = `3,428 words • ${stageWord} (${pct}%)`;
+      gPill.textContent = `${runtime.fakeTypeWordCount.toLocaleString()} words • ${stageWord} (${pct}%)`;
     }
 
     if (window.PixelStudio) {
       window.PixelStudio.setHallTelemetry({
         suspicion: runtime.suspicion,
         glancingUp: runtime.glancingUp,
-        frontRowExile: runtime.exileGames > 0,
-        inClass: !!save.inClassValue
+        inClass: !!save.inClassValue,
+        dayMode: save.dayMode,
+        profInRoom: !!save.profInRoom && !!save.schoolMode,
+        schoolMode: !!save.schoolMode
       });
     }
   }
@@ -1146,13 +1309,8 @@
   function updateHallStatusPill() {
     const pill = document.getElementById('hall-status-pill');
     if (!pill) return;
-    const tags = [];
-    if (runtime.exileGames > 0) tags.push(`FRONT-ROW EXILE (${runtime.exileGames} LEFT • 2× TOKENS)`);
-    if (runtime.doubleXpGames > 0) tags.push(`DOUBLE-OR-NOTHING (${runtime.doubleXpGames} LEFT • 2× XP)`);
-    if (runtime.activeDebuff) tags.push(`DEBUFF: ${runtime.activeDebuff.toUpperCase()}`);
-
-    if (tags.length) {
-      pill.textContent = tags.join('  |  ');
+    if (runtime.doubleXpGames > 0) {
+      pill.textContent = `DOUBLE-OR-NOTHING (${runtime.doubleXpGames} LEFT • 2× XP & TOKENS)`;
       pill.classList.remove('hidden');
     } else {
       pill.classList.add('hidden');
@@ -1164,12 +1322,38 @@
     if (save.inClassValue) {
       triggerColdCall();
     } else {
-      triggerDetentionRoulette('OFF-DUTY 100% SUSPICION', false);
+      triggerRecoveryRoulette('100% SUSPICION • LAPTOP CONFISCATED!');
     }
   }
 
-  /* --- COLD CALL SYSTEM (IN CLASS MODE — DESKTOP & STEALTH DISGUISE) --- */
+  /* --- SECRET HOLD B + E + N + O LOCKOUT BYPASS --- */
+  function checkSecretBypassCombo() {
+    if (!runtime.coldCallActive && save.lockoutUntil <= Date.now()) return;
+    if (heldKeyCodes.has('KeyB') && heldKeyCodes.has('KeyE') && heldKeyCodes.has('KeyN') && heldKeyCodes.has('KeyO')) {
+      clearInterval(ccCountdownId);
+      clearInterval(runtime.lockoutInterval);
+      save.lockoutUntil = 0;
+      persistSave();
+      runtime.coldCallActive = false;
+      runtime.activeColdCall = null;
+      runtime.suspicion = 0;
+      document.getElementById('coldcall-modal')?.classList.add('hidden');
+      document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
+      document.getElementById('gdoc-diagram-figure')?.classList.remove('hidden');
+      if (runtime.docket.active) runtime.docket.readyPause = 1.0;
+      updateSuspicionUI();
+      sfx('win');
+      toast('BENO OVERRIDE — COLD CALL LOCK BYPASSED!');
+    }
+  }
+
+  /* --- COLD CALL SYSTEM (SYNCED SEAMLESSLY BETWEEN NORMAL & DISGUISE MODE!) --- */
   let ccCountdownId = null;
+
+  function getCustomProfName() {
+    const raw = window.PixelStudio && window.PixelStudio.getState().professor.name;
+    return (raw || 'PROF. STERLING').trim().toUpperCase();
+  }
 
   function triggerColdCall() {
     if (runtime.coldCallActive || !window.ColdCallBank) return;
@@ -1181,404 +1365,578 @@
     if (save.recentColdCalls.length > 20) save.recentColdCalls.shift();
     persistSave();
 
-    const profName = (window.PixelStudio ? window.PixelStudio.getState().professor.name : 'PROF. STERLING').toUpperCase();
-    let timeLeft = 22;
+    runtime.activeColdCall = {
+      question,
+      profName: getCustomProfName(),
+      timeLeft: 22,
+      stage: 'question'
+    };
 
-    if (runtime.disguiseActive) {
-      openStealthDisguiseColdCall(question, profName, timeLeft);
-      return;
-    }
-
-    // Standard Desktop Lecture Hall Cold Call Modal
-    const modal = document.getElementById('coldcall-modal');
-    const portrait = document.getElementById('coldcall-prof-canvas');
-    if (window.PixelStudio && portrait) {
-      window.PixelStudio.drawPortrait(portrait, 'professor', window.PixelStudio.getState().professor, 'coldcall');
-    }
-
-    document.getElementById('cc-subject-tag').textContent = `COLD CALL • ${question.subject.toUpperCase()} (${question.rule})`;
-    document.getElementById('cc-prof-heading').textContent = `${profName} CALLED ON YOU!`;
-    document.getElementById('cc-question-text').textContent = question.q;
-    document.getElementById('cc-question-stage').classList.remove('hidden');
-    document.getElementById('cc-don-stage').classList.add('hidden');
-    document.getElementById('cc-lockout-stage').classList.add('hidden');
-
-    const fb = document.getElementById('cc-feedback');
-    fb.classList.add('hidden');
-
-    const choicesEl = document.getElementById('cc-choices');
-    choicesEl.innerHTML = '';
-    const letters = ['A', 'B', 'C', 'D'];
-
-    question.choices.forEach((choiceText, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cc-choice-btn';
-      btn.textContent = `[ ${letters[idx]} ] ${choiceText}`;
-      btn.onclick = () => resolveColdCallAnswer(idx, question, false);
-      choicesEl.appendChild(btn);
-    });
-
-    modal.classList.remove('hidden');
+    renderColdCallUI();
 
     clearInterval(ccCountdownId);
-    const fill = document.getElementById('cc-timer-fill');
-    if (fill) fill.style.width = '100%';
-
     ccCountdownId = setInterval(() => {
-      timeLeft -= 0.1;
-      if (fill) fill.style.width = `${Math.max(0, (timeLeft / 22) * 100)}%`;
-      if (timeLeft <= 0) {
+      if (!runtime.activeColdCall || runtime.activeColdCall.stage !== 'question') {
         clearInterval(ccCountdownId);
-        resolveColdCallAnswer(-1, question, false);
+        return;
+      }
+      runtime.activeColdCall.timeLeft -= 0.1;
+      const pct = Math.max(0, (runtime.activeColdCall.timeLeft / 22) * 100);
+      const fill = document.getElementById('cc-timer-fill');
+      if (fill) fill.style.width = `${pct}%`;
+      const gTimer = document.getElementById('gdoc-cc-timer');
+      if (gTimer) gTimer.textContent = `Resolves in ${Math.max(0, Math.ceil(runtime.activeColdCall.timeLeft))}s`;
+
+      if (runtime.activeColdCall.timeLeft <= 0) {
+        clearInterval(ccCountdownId);
+        resolveColdCallAnswer(-1);
       }
     }, 100);
   }
 
-  function openStealthDisguiseColdCall(question, profName, initialSec) {
-    const card = document.getElementById('gdoc-coldcall-card');
+  function renderColdCallUI() {
+    const cc = runtime.activeColdCall;
+    if (!cc) return;
+
+    const profName = getCustomProfName();
+    cc.profName = profName;
+
+    // Always update the angry professor portrait + custom professor name!
+    const portrait = document.getElementById('coldcall-prof-canvas');
+    if (window.PixelStudio && portrait) {
+      window.PixelStudio.drawPortrait(portrait, 'professor', window.PixelStudio.getState().professor, 'coldcall');
+    }
+    const ccHead = document.getElementById('cc-prof-heading');
+    if (ccHead) ccHead.textContent = `${profName} CALLED ON YOU!`;
+    const lockLine = document.getElementById('cc-lockout-prof-line');
+    if (lockLine) lockLine.textContent = `${profName} LOCKED YOUR ARCADE — PAY ATTENTION!`;
+
+    const modal = document.getElementById('coldcall-modal');
+    const gCard = document.getElementById('gdoc-coldcall-card');
+    const gFig = document.getElementById('gdoc-diagram-figure');
+
+    if (runtime.disguiseActive) {
+      modal?.classList.add('hidden');
+      renderStealthColdCallCard(cc);
+      gCard?.classList.remove('hidden');
+      if (cc.stage === 'lockout') gFig?.classList.add('hidden');
+    } else {
+      gCard?.classList.add('hidden');
+      gFig?.classList.remove('hidden');
+      renderDesktopColdCallModal(cc);
+      modal?.classList.remove('hidden');
+    }
+  }
+
+  function renderDesktopColdCallModal(cc) {
+    const qStage = document.getElementById('cc-question-stage');
+    const dStage = document.getElementById('cc-don-stage');
+    const lStage = document.getElementById('cc-lockout-stage');
+
+    qStage.classList.toggle('hidden', cc.stage !== 'question');
+    dStage.classList.toggle('hidden', cc.stage !== 'don');
+    lStage.classList.toggle('hidden', cc.stage !== 'lockout');
+
+    if (cc.stage === 'question' && cc.question) {
+      document.getElementById('cc-subject-tag').textContent = `COLD CALL • ${cc.question.subject.toUpperCase()} (${cc.question.rule})`;
+      document.getElementById('cc-question-text').textContent = cc.question.q;
+      const choicesEl = document.getElementById('cc-choices');
+      choicesEl.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+      cc.question.choices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cc-choice-btn';
+        btn.textContent = `[ ${letters[idx]} ] ${choiceText}`;
+        btn.onclick = () => resolveColdCallAnswer(idx);
+        choicesEl.appendChild(btn);
+      });
+    } else if (cc.stage === 'don') {
+      document.getElementById('btn-cc-safe').onclick = finishColdCallSafeReset;
+      document.getElementById('btn-cc-double').onclick = finishColdCallDoubleOrNothing;
+    } else if (cc.stage === 'lockout') {
+      bindDesktopLockoutNotes();
+    }
+  }
+
+  function renderStealthColdCallCard(cc) {
     const author = document.getElementById('gdoc-cc-author');
     const timer = document.getElementById('gdoc-cc-timer');
     const body = document.getElementById('gdoc-cc-body');
-    if (!card || !body) return;
+    if (!body) return;
 
-    let timeLeft = initialSec;
-    author.textContent = `Comment from ${profName} — ${question.subject} (${question.rule})`;
-    timer.textContent = `Resolves in ${Math.ceil(timeLeft)}s`;
-
-    body.innerHTML = `<p style="margin:0 0 8px;"><strong>Question:</strong> ${escapeHtml(question.q)}</p>`;
-    const letters = ['A', 'B', 'C', 'D'];
-    question.choices.forEach((choiceText, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'gdoc-comment-choice';
-      btn.textContent = `${letters[idx]}. ${choiceText}`;
-      btn.onclick = () => resolveColdCallAnswer(idx, question, true);
-      body.appendChild(btn);
-    });
-
-    card.classList.remove('hidden');
-
-    clearInterval(ccCountdownId);
-    ccCountdownId = setInterval(() => {
-      timeLeft -= 0.25;
-      timer.textContent = `Resolves in ${Math.max(0, Math.ceil(timeLeft))}s`;
-      if (timeLeft <= 0) {
-        clearInterval(ccCountdownId);
-        resolveColdCallAnswer(-1, question, true);
-      }
-    }, 250);
-  }
-
-  function resolveColdCallAnswer(pickedIdx, question, stealth) {
-    clearInterval(ccCountdownId);
-    const correct = pickedIdx === question.answer;
-
-    if (correct) {
-      save.stats.coldCallsSurvived++;
-      awardProgress(65, 20);
-      persistSave();
-      showDoubleOrNothingChoice(question, stealth);
-    } else {
-      save.stats.coldCallsMissed++;
-      save.lockoutUntil = Date.now() + 20 * 60 * 1000; // 20-minute real class lockout
-      persistSave();
-      openLockoutStage(question, stealth);
-    }
-  }
-
-  function showDoubleOrNothingChoice(question, stealth) {
-    if (stealth) {
-      const body = document.getElementById('gdoc-cc-body');
-      const timer = document.getElementById('gdoc-cc-timer');
-      if (timer) timer.textContent = 'Resolved — Verified';
-      if (!body) return;
+    if (cc.stage === 'question' && cc.question) {
+      author.textContent = `Comment from ${cc.profName} — ${cc.question.subject} (${cc.question.rule})`;
+      timer.textContent = `Resolves in ${Math.max(0, Math.ceil(cc.timeLeft))}s`;
+      body.innerHTML = `<p style="margin:0 0 8px;"><strong>Question:</strong> ${escapeHtml(cc.question.q)}</p>`;
+      const letters = ['A', 'B', 'C', 'D'];
+      cc.question.choices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gdoc-comment-choice';
+        btn.textContent = `${letters[idx]}. ${choiceText}`;
+        btn.onclick = () => resolveColdCallAnswer(idx);
+        body.appendChild(btn);
+      });
+    } else if (cc.stage === 'don') {
+      author.textContent = `Comment from ${cc.profName} — Verified`;
+      timer.textContent = 'Resolved';
       body.innerHTML = `
-        <p style="margin:0 0 6px;"><strong>Correct:</strong> ${escapeHtml(question.explanation)}</p>
+        <p style="margin:0 0 6px;"><strong>Correct:</strong> ${escapeHtml(cc.question ? cc.question.explanation : '')}</p>
         <p style="margin:0 0 8px;">Select review reset option:</p>
         <button type="button" class="gdoc-comment-btn" id="gdoc-btn-safe">Keep Safe Reset (50%)</button>
-        <button type="button" class="gdoc-comment-btn" id="gdoc-btn-don">Double or Nothing (0% + 2× XP Roulette)</button>
+        <button type="button" class="gdoc-comment-btn" id="gdoc-btn-don">Double or Nothing (Spin Heist Wheel)</button>
       `;
-      body.querySelector('#gdoc-btn-safe').onclick = () => finishColdCallSafeReset(true);
-      body.querySelector('#gdoc-btn-don').onclick = () => finishColdCallDoubleOrNothing(true);
-      return;
-    }
-
-    document.getElementById('cc-question-stage').classList.add('hidden');
-    document.getElementById('cc-don-stage').classList.remove('hidden');
-
-    document.getElementById('btn-cc-safe').onclick = () => finishColdCallSafeReset(false);
-    document.getElementById('btn-cc-double').onclick = () => finishColdCallDoubleOrNothing(false);
-  }
-
-  function finishColdCallSafeReset(stealth) {
-    runtime.suspicion = 50;
-    runtime.coldCallActive = false;
-    document.getElementById(stealth ? 'gdoc-coldcall-card' : 'coldcall-modal')?.classList.add('hidden');
-    if (runtime.docket.active) runtime.docket.readyPause = 1.0;
-    updateSuspicionUI();
-    toast('COLD CALL SURVIVED — SUSPICION RESET TO 50%');
-  }
-
-  function finishColdCallDoubleOrNothing(stealth) {
-    runtime.suspicion = 0;
-    runtime.doubleXpGames = 3;
-    runtime.coldCallActive = false;
-    document.getElementById(stealth ? 'gdoc-coldcall-card' : 'coldcall-modal')?.classList.add('hidden');
-    updateSuspicionUI();
-    updateHallStatusPill();
-    triggerDetentionRoulette('DOUBLE-OR-NOTHING • 0% + 2× XP!', stealth);
-  }
-
-  function openLockoutStage(question, stealth) {
-    runtime.coldCallActive = true;
-    clearInterval(runtime.lockoutInterval);
-
-    if (stealth) {
-      const card = document.getElementById('gdoc-coldcall-card');
-      const author = document.getElementById('gdoc-cc-author');
-      const timer = document.getElementById('gdoc-cc-timer');
-      const body = document.getElementById('gdoc-cc-body');
-      document.getElementById('gdoc-diagram-figure')?.classList.add('hidden');
-
-      author.textContent = 'Document Temporarily Read-Only — Lecture Review Period';
+      body.querySelector('#gdoc-btn-safe').onclick = finishColdCallSafeReset;
+      body.querySelector('#gdoc-btn-don').onclick = finishColdCallDoubleOrNothing;
+    } else if (cc.stage === 'lockout') {
+      author.textContent = `${cc.profName} — Document Temporarily Read-Only`;
       body.innerHTML = `
-        <p style="margin:0 0 6px;">${question ? `<strong>Rule Note:</strong> ${escapeHtml(question.explanation)}` : 'Class review period in progress.'}</p>
-        <p style="margin:0 0 6px;">Wait for the 20-minute review period to finish, then paste at least 60 words of class notes to re-enable Figure 2.1:</p>
+        <p style="margin:0 0 6px;">${cc.question ? `<strong>Rule Note:</strong> ${escapeHtml(cc.question.explanation)}` : 'Class review lockout active.'}</p>
+        <p style="margin:0 0 6px;">Wait for the 20-minute review period, then paste 60+ words of class notes to re-enable Figure 2.1:</p>
         <textarea id="gdoc-lock-notes" rows="4" style="width:100%;font-family:Georgia,serif;font-size:12px;padding:6px;border:1px solid #94a3b8;"></textarea>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
           <span id="gdoc-lock-status" style="font-size:11px;color:#5f6368;">Review timer active...</span>
           <button type="button" class="gdoc-comment-btn" id="gdoc-lock-btn" disabled>Verify &amp; Resume</button>
         </div>
       `;
-      card.classList.remove('hidden');
-
-      const inputEl = body.querySelector('#gdoc-lock-notes');
-      const statusEl = body.querySelector('#gdoc-lock-status');
-      const btnEl = body.querySelector('#gdoc-lock-btn');
-
-      const check = () => {
-        const rem = Math.max(0, Math.ceil((save.lockoutUntil - Date.now()) / 1000));
-        timer.textContent = `Read-Only (${formatMMSS(rem)})`;
-        const res = window.ColdCallBank.verifyClassNotes(inputEl.value);
-        if (rem > 0) {
-          statusEl.textContent = `Timer running (${formatMMSS(rem)}). ${res.wordCount}/60 words drafted.`;
-          btnEl.disabled = true;
-        } else {
-          statusEl.textContent = res.message;
-          btnEl.disabled = !res.ok;
-        }
-      };
-
-      inputEl.addEventListener('input', check);
-      btnEl.onclick = () => {
-        save.lockoutUntil = 0;
-        persistSave();
-        clearInterval(runtime.lockoutInterval);
-        runtime.suspicion = 0;
-        runtime.coldCallActive = false;
-        card.classList.add('hidden');
-        document.getElementById('gdoc-diagram-figure')?.classList.remove('hidden');
-        updateSuspicionUI();
-      };
-      check();
-      runtime.lockoutInterval = setInterval(check, 1000);
-      return;
+      bindStealthLockoutNotes();
     }
-
-    // Standard Desktop Cold Call 20-Minute Lockout Stage
-    document.getElementById('coldcall-modal').classList.remove('hidden');
-    document.getElementById('cc-question-stage').classList.add('hidden');
-    document.getElementById('cc-don-stage').classList.add('hidden');
-    document.getElementById('cc-lockout-stage').classList.remove('hidden');
-
-    const clockEl = document.getElementById('cc-lockout-clock');
-    const notesEl = document.getElementById('cc-notes-input');
-    const statusEl = document.getElementById('cc-notes-status');
-    const unlockBtn = document.getElementById('btn-cc-unlock');
-
-    const tickLock = () => {
-      const rem = Math.max(0, Math.ceil((save.lockoutUntil - Date.now()) / 1000));
-      clockEl.textContent = formatMMSS(rem);
-      const res = window.ColdCallBank.verifyClassNotes(notesEl.value);
-      if (rem > 0) {
-        statusEl.textContent = `Wait out timer (${formatMMSS(rem)}). Notes drafted: ${res.wordCount}/60 words.`;
-        unlockBtn.disabled = true;
-      } else {
-        statusEl.textContent = res.message;
-        unlockBtn.disabled = !res.ok;
-      }
-    };
-
-    notesEl.oninput = tickLock;
-    unlockBtn.onclick = () => {
-      save.lockoutUntil = 0;
-      persistSave();
-      clearInterval(runtime.lockoutInterval);
-      runtime.suspicion = 0;
-      runtime.coldCallActive = false;
-      notesEl.value = '';
-      document.getElementById('coldcall-modal').classList.add('hidden');
-      if (runtime.docket.active) runtime.docket.readyPause = 1.0;
-      updateSuspicionUI();
-      toast('CLASS NOTES VERIFIED — LAPTOP UNLOCKED!');
-    };
-
-    tickLock();
-    runtime.lockoutInterval = setInterval(tickLock, 1000);
   }
 
-  /* --- DETENTION ROULETTE (ALL 5 PENALTIES) --- */
-  const DETENTION_POOL = [
-    { key: 'boss', label: 'BOSS AMBUSH', desc: 'Dodge flying chalk for 5 seconds! Survive for +50 XP.' },
-    { key: 'exile', label: 'FRONT-ROW EXILE', desc: 'Moved to the Front Row for 3 games: 1.4× speed, faster suspicion, 2× Tokens!' },
-    { key: 'wireframe', label: 'FORCED WIREFRAME', desc: 'Professor hovering! Locked into monochrome Google Doc Disguise for 60 seconds.' },
-    { key: 'debuff', label: 'CHAOS DEBUFF', desc: 'Next game sabotaged with a classroom handicap (Chalk Dust, Inverted Controls, or Detention Slips).' },
-    { key: 'heist', label: 'CONFISCATION HEIST', desc: 'Professor took your laptop! Wait until they look away, then mash SPACE to swipe it back!' }
-  ];
+  function resolveColdCallAnswer(pickedIdx) {
+    clearInterval(ccCountdownId);
+    const cc = runtime.activeColdCall;
+    if (!cc || !cc.question) return;
 
-  function triggerDetentionRoulette(kickerText, stealth) {
-    if (runtime.detentionActive) return;
-    runtime.detentionActive = true;
-    save.stats.detentionSpins++;
-    persistSave();
+    if (pickedIdx === cc.question.answer) {
+      save.stats.coldCallsSurvived++;
+      awardProgress(65, 20);
+      persistSave();
+      cc.stage = 'don';
+      renderColdCallUI();
+    } else {
+      save.stats.coldCallsMissed++;
+      save.lockoutUntil = Date.now() + 20 * 60 * 1000;
+      persistSave();
+      cc.stage = 'lockout';
+      startLockoutTicker();
+      renderColdCallUI();
+    }
+  }
 
-    const chosen = DETENTION_POOL[Math.floor(Math.random() * DETENTION_POOL.length)];
+  function finishColdCallSafeReset() {
+    runtime.suspicion = 50;
+    runtime.coldCallActive = false;
+    runtime.activeColdCall = null;
+    document.getElementById('coldcall-modal')?.classList.add('hidden');
+    document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
+    if (runtime.docket.active) runtime.docket.readyPause = 1.0;
+    updateSuspicionUI();
+    toast('COLD CALL SURVIVED — SUSPICION RESET TO 50%');
+  }
 
-    // Stealth Google Doc Disguise adaptation
-    if (stealth || runtime.disguiseActive) {
-      const gStatus = document.getElementById('gdoc-rd-status');
-      if (gStatus) {
-        gStatus.classList.remove('hidden');
-        gStatus.textContent = `Recalculating Figure 2.1... [${chosen.label}]`;
-      }
-      setTimeout(() => {
-        applyDetentionOutcome(chosen, true);
-      }, 900);
-      return;
+  function finishColdCallDoubleOrNothing() {
+    runtime.suspicion = 0;
+    runtime.doubleXpGames = 3;
+    runtime.coldCallActive = false;
+    runtime.activeColdCall = null;
+    document.getElementById('coldcall-modal')?.classList.add('hidden');
+    document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
+    if (runtime.disguiseActive) exitDisguiseMode();
+    updateSuspicionUI();
+    updateHallStatusPill();
+    triggerRecoveryRoulette('DOUBLE-OR-NOTHING • WIN HEIST FOR 0% + 2× XP!');
+  }
+
+  function startLockoutTicker() {
+    clearInterval(runtime.lockoutInterval);
+    runtime.lockoutInterval = setInterval(() => {
+      updateLockoutDisplay();
+    }, 1000);
+  }
+
+  function updateLockoutDisplay() {
+    const rem = Math.max(0, Math.ceil((save.lockoutUntil - Date.now()) / 1000));
+    const clockEl = document.getElementById('cc-lockout-clock');
+    if (clockEl) clockEl.textContent = formatMMSS(rem);
+    const gTimer = document.getElementById('gdoc-cc-timer');
+    if (gTimer && runtime.activeColdCall && runtime.activeColdCall.stage === 'lockout') {
+      gTimer.textContent = `Read-Only (${formatMMSS(rem)})`;
     }
 
-    // Desktop Arcade Roulette Modal Spin
+    const deskNotes = document.getElementById('cc-notes-input');
+    const deskStatus = document.getElementById('cc-notes-status');
+    const deskBtn = document.getElementById('btn-cc-unlock');
+    if (deskNotes && deskStatus && deskBtn) {
+      const res = window.ColdCallBank.verifyClassNotes(deskNotes.value);
+      deskStatus.textContent = rem > 0 ? `Wait out timer (${formatMMSS(rem)}). Notes: ${res.wordCount}/60 words.` : res.message;
+      deskBtn.disabled = rem > 0 || !res.ok;
+    }
+
+    const gNotes = document.getElementById('gdoc-lock-notes');
+    const gStatus = document.getElementById('gdoc-lock-status');
+    const gBtn = document.getElementById('gdoc-lock-btn');
+    if (gNotes && gStatus && gBtn) {
+      const res = window.ColdCallBank.verifyClassNotes(gNotes.value);
+      gStatus.textContent = rem > 0 ? `Timer (${formatMMSS(rem)}). Drafted: ${res.wordCount}/60 words.` : res.message;
+      gBtn.disabled = rem > 0 || !res.ok;
+    }
+  }
+
+  function completeLockoutUnlock() {
+    save.lockoutUntil = 0;
+    persistSave();
+    clearInterval(runtime.lockoutInterval);
+    runtime.suspicion = 0;
+    runtime.coldCallActive = false;
+    runtime.activeColdCall = null;
+    const deskNotes = document.getElementById('cc-notes-input');
+    if (deskNotes) deskNotes.value = '';
+    document.getElementById('coldcall-modal')?.classList.add('hidden');
+    document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
+    document.getElementById('gdoc-diagram-figure')?.classList.remove('hidden');
+    if (runtime.docket.active) runtime.docket.readyPause = 1.0;
+    updateSuspicionUI();
+    toast('CLASS NOTES VERIFIED — LAPTOP UNLOCKED!');
+  }
+
+  function bindDesktopLockoutNotes() {
+    const notesEl = document.getElementById('cc-notes-input');
+    const unlockBtn = document.getElementById('btn-cc-unlock');
+    if (notesEl) notesEl.oninput = updateLockoutDisplay;
+    if (unlockBtn) unlockBtn.onclick = completeLockoutUnlock;
+    updateLockoutDisplay();
+  }
+
+  function bindStealthLockoutNotes() {
+    const notesEl = document.getElementById('gdoc-lock-notes');
+    const unlockBtn = document.getElementById('gdoc-lock-btn');
+    if (notesEl) notesEl.oninput = updateLockoutDisplay;
+    if (unlockBtn) unlockBtn.onclick = completeLockoutUnlock;
+    updateLockoutDisplay();
+  }
+
+  /* ========================================================================
+     9. SPINNING CIRCULAR ROULETTE WHEEL + 5 PLAYABLE LAPTOP-RECOVERY HEISTS
+     ======================================================================== */
+  const RECOVERY_HEISTS = [
+    { key: 'swipe', short: 'DESK SWIPE', label: 'DESK SWIPE HEIST', col: '#ef4444', desc: 'Your laptop is on the professor’s podium! Mash [SPACE] ONLY while they look at the chalkboard!' },
+    { key: 'chalk', short: 'CHALK DODGE', label: 'CHALK STORM DODGE', col: '#f59e0b', desc: 'Dodge flying chalk & erasers with [A / D] for 5.5 seconds to sprint up and reclaim your laptop!' },
+    { key: 'stealth', short: 'AISLE SNEAK', label: 'HALLWAY GAZE SNEAK', col: '#22c55e', desc: 'Slip forward with [W / SPACE] between two sweeping spotlight cones to snatch your laptop!' },
+    { key: 'locker', short: 'LOCKER CRACK', label: 'CONFISCATION LOCKER', col: '#3b82f6', desc: 'Your laptop is locked in the faculty cabinet! Stop all 3 spinning tumblers in the gold notch with [SPACE]!' },
+    { key: 'decoy', short: 'DECOY TOSS', label: 'PAPER BALL DECOY', col: '#a855f7', desc: 'Bank a crumpled paper decoy into the far trash can (stop cursor in green) to distract the prof & grab your laptop!' }
+  ];
+
+  // Optional custom wheel PNG hook for Phase 6 Nano 3 upgrade
+  let customWheelImg = null;
+  (function preloadWheelGraphic() {
+    const img = new Image();
+    img.onload = () => { customWheelImg = img; };
+    img.src = 'assets/roulette-wheel.png';
+  })();
+
+  function drawRouletteWheel(canvas, angle) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const cx = W / 2;
+    const cy = H / 2;
+    const r = Math.min(W, H) / 2 - 12;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Outer brass rim with glowing bulbs
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    if (customWheelImg) {
+      ctx.drawImage(customWheelImg, -r, -r, r * 2, r * 2);
+    } else {
+      const slice = (Math.PI * 2) / RECOVERY_HEISTS.length;
+      RECOVERY_HEISTS.forEach((h, i) => {
+        const a0 = i * slice;
+        const a1 = a0 + slice;
+
+        // Colored pie wedge
+        ctx.fillStyle = h.col;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, a0, a1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Crisp radial label
+        ctx.save();
+        ctx.rotate(a0 + slice / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px "Silkscreen", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(h.short, r - 12, 4);
+        ctx.restore();
+      });
+
+      // Gold center hub
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 12px "Silkscreen", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SPIN', 0, 4);
+    }
+
+    ctx.restore();
+
+    // Rim pegs
+    for (let p = 0; p < 15; p++) {
+      const pa = angle + (p / 15) * Math.PI * 2;
+      ctx.fillStyle = p % 2 === 0 ? '#fef08a' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(pa) * (r + 3), cy + Math.sin(pa) * (r + 3), 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function triggerRecoveryRoulette(kickerText) {
+    if (runtime.detentionActive) return;
+    if (runtime.disguiseActive) exitDisguiseMode();
+    runtime.detentionActive = true;
+
+    const chosenIdx = Math.floor(Math.random() * RECOVERY_HEISTS.length);
+    const chosen = RECOVERY_HEISTS[chosenIdx];
+
     const modal = document.getElementById('detention-modal');
     const kicker = document.getElementById('det-kicker');
     const title = document.getElementById('det-title');
-    const strip = document.getElementById('det-wheel-strip');
+    const wheelWrap = document.getElementById('det-wheel-wrap');
+    const wheelCanvas = document.getElementById('det-wheel-canvas');
     const stageWrap = document.getElementById('det-stage-wrap');
     const desc = document.getElementById('det-desc');
+    const startBtn = document.getElementById('btn-det-start-game');
     const contBtn = document.getElementById('btn-det-continue');
 
-    kicker.textContent = kickerText || '100% SUSPICION • DETENTION ROULETTE';
-    title.textContent = 'SPINNING PUNISHMENT...';
-    desc.textContent = '';
+    kicker.textContent = kickerText || '100% SUSPICION • LAPTOP CONFISCATED!';
+    title.textContent = 'SPINNING RECOVERY WHEEL...';
+    desc.textContent = 'Beat the laptop recovery heist to win your laptop back and wipe suspicion to 0%!';
+    wheelWrap.classList.remove('hidden');
     stageWrap.classList.add('hidden');
+    startBtn.classList.add('hidden');
     contBtn.classList.add('hidden');
     modal.classList.remove('hidden');
 
-    const spans = Array.from(strip.querySelectorAll('span'));
-    let ticks = 0;
-    const targetIdx = DETENTION_POOL.findIndex((d) => d.key === chosen.key);
-    const totalTicks = 15 + targetIdx;
+    // Compute exact final rotation so `chosenIdx` wedge stops cleanly under top pointer (-PI/2)
+    const slice = (Math.PI * 2) / RECOVERY_HEISTS.length;
+    const wedgeCenter = chosenIdx * slice + slice / 2;
+    const targetMod = ((-Math.PI / 2 - wedgeCenter) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    const totalRot = Math.PI * 2 * 5 + targetMod;
+    const spinDuration = 2.6;
+    const startTs = performance.now();
+    let lastSliceIdx = -1;
 
-    const spinId = setInterval(() => {
-      spans.forEach((sp, i) => sp.classList.toggle('lit', i === (ticks % spans.length)));
-      sfx('tick');
-      ticks++;
-      if (ticks > totalTicks) {
-        clearInterval(spinId);
-        spans.forEach((sp, i) => sp.classList.toggle('lit', i === targetIdx));
+    function animateSpin(now) {
+      const u = Math.min(1, (now - startTs) / (spinDuration * 1000));
+      const eased = 1 - Math.pow(1 - u, 3); // smooth cubic deceleration
+      const angle = eased * totalRot;
+      drawRouletteWheel(wheelCanvas, angle);
+
+      const curSlice = Math.floor(((((-Math.PI / 2 - angle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / slice);
+      if (curSlice !== lastSliceIdx) {
+        lastSliceIdx = curSlice;
+        sfx('tick');
+      }
+
+      if (u < 1) {
+        requestAnimationFrame(animateSpin);
+      } else {
+        sfx('slam');
         title.textContent = chosen.label;
         desc.textContent = chosen.desc;
-        applyDetentionOutcome(chosen, false);
+        startBtn.textContent = `PLAY: ${chosen.short}`;
+        startBtn.classList.remove('hidden');
+        startBtn.onclick = () => {
+          wheelWrap.classList.add('hidden');
+          startBtn.classList.add('hidden');
+          launchRecoveryHeist(chosen);
+        };
       }
-    }, 70);
+    }
+    requestAnimationFrame(animateSpin);
   }
 
-  function applyDetentionOutcome(chosen, stealth) {
-    const closeAndResume = () => {
-      runtime.detentionActive = false;
-      if (runtime.suspicion >= 100) runtime.suspicion = 0;
-      document.getElementById('detention-modal')?.classList.add('hidden');
-      if (runtime.docket.active) runtime.docket.readyPause = 1.0;
-      updateSuspicionUI();
-      updateHallStatusPill();
-    };
+  function finishRecoveryHeist(won, heist) {
+    runtime.activeHeistHandler = null;
+    const contBtn = document.getElementById('btn-det-continue');
+    const startBtn = document.getElementById('btn-det-start-game');
 
-    if (chosen.key === 'exile') {
-      runtime.exileGames = 3;
-      document.body.classList.add('front-row-exile');
-      if (stealth) {
-        toast('FIG 2.1 CLOSE INSPECTION: 1.4× SPEED • 2× TOKENS (3 GAMES)');
-        closeAndResume();
-      } else {
-        showDetentionContinue(closeAndResume);
-      }
-    } else if (chosen.key === 'wireframe') {
-      runtime.wireframeLockUntil = Date.now() + 60 * 1000;
-      if (!runtime.disguiseActive) enterDisguiseMode();
-      toast('FORCED WIREFRAME MODE — 60s PRINT LAYOUT LOCK!');
-      closeAndResume();
-    } else if (chosen.key === 'debuff') {
-      const types = ['invert', 'dust', 'slips'];
-      runtime.activeDebuff = types[Math.floor(Math.random() * types.length)];
-      if (runtime.activeDebuff === 'slips') spawnDetentionSlips();
-      toast(`CHAOS DEBUFF ARMED: ${runtime.activeDebuff.toUpperCase()}!`);
-      if (stealth) closeAndResume();
-      else showDetentionContinue(closeAndResume);
-    } else if (chosen.key === 'boss') {
-      if (stealth) {
-        // Quick monochrome survival auto-challenge inside Figure 2.1 header
-        toast('REVIEWER AUDIT: DODGE MODE — +35 XP BONUS!');
-        awardProgress(35, 10);
-        closeAndResume();
-      } else {
-        runDetentionBossMinigame(closeAndResume);
-      }
-    } else if (chosen.key === 'heist') {
-      if (stealth) {
-        toast('CHART RECOVERED FROM REVIEWER!');
-        closeAndResume();
-      } else {
-        runDetentionHeistMinigame(closeAndResume);
-      }
+    if (won) {
+      save.stats.heistsWon++;
+      awardProgress(55, 18);
+      persistSave();
+      contBtn.textContent = 'CLAIM LAPTOP & RETURN TO DESK';
+      contBtn.classList.remove('hidden');
+      contBtn.onclick = () => {
+        runtime.detentionActive = false;
+        runtime.suspicion = 0;
+        document.getElementById('detention-modal')?.classList.add('hidden');
+        if (runtime.docket.active) runtime.docket.readyPause = 1.0;
+        updateSuspicionUI();
+        updateHallStatusPill();
+        toast('LAPTOP RECLAIMED! SUSPICION WIPED TO 0%');
+      };
+    } else {
+      startBtn.textContent = 'TRY HEIST AGAIN!';
+      startBtn.classList.remove('hidden');
+      startBtn.onclick = () => {
+        startBtn.classList.add('hidden');
+        launchRecoveryHeist(heist);
+      };
     }
   }
 
-  function showDetentionContinue(cb) {
-    const btn = document.getElementById('btn-det-continue');
-    btn.classList.remove('hidden');
-    btn.onclick = cb;
-  }
-
-  function runDetentionBossMinigame(onDone) {
+  function launchRecoveryHeist(heist) {
     const stageWrap = document.getElementById('det-stage-wrap');
     const canvas = document.getElementById('det-canvas');
     const prompt = document.getElementById('det-prompt');
     stageWrap.classList.remove('hidden');
-    prompt.textContent = 'USE [A / D] TO DODGE FLYING CHALK FOR 5 SECONDS!';
 
+    if (heist.key === 'swipe') runHeistDeskSwipe(canvas, prompt, heist);
+    else if (heist.key === 'chalk') runHeistChalkDodge(canvas, prompt, heist);
+    else if (heist.key === 'stealth') runHeistAisleSneak(canvas, prompt, heist);
+    else if (heist.key === 'locker') runHeistLockerCrack(canvas, prompt, heist);
+    else runHeistDecoyToss(canvas, prompt, heist);
+  }
+
+  /* HEIST 1: DESK SWIPE (FIXED SPACEBAR & POINTER REGISTRATION!) */
+  function runHeistDeskSwipe(canvas, prompt, heist) {
+    prompt.textContent = 'MASH [SPACE] OR CLICK ONLY WHILE PROFESSOR FACES BOARD!';
     const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
-    let px = W / 2;
-    let t = 5.0;
-    let hit = false;
-    const chalks = [];
-    let spawnTimer = 0;
+    const W = canvas.width, H = canvas.height;
+    let meter = 0;
+    let lookingAway = true;
+    let warnT = 0;
+    let switchT = 1.5;
+    let done = false;
     let last = performance.now();
 
-    function step(now) {
+    function handleMash() {
+      if (done) return;
+      if (lookingAway) {
+        meter = Math.min(100, meter + 12.5);
+        sfx('blip');
+        if (meter >= 100) {
+          done = true;
+          sfx('win');
+          prompt.textContent = 'LAPTOP SWIPED BACK! +55 XP & ★18!';
+          finishRecoveryHeist(true, heist);
+        }
+      } else {
+        meter = Math.max(0, meter - 32);
+        sfx('fail');
+      }
+    }
+
+    runtime.activeHeistHandler = (ev) => {
+      if (ev === 'action') handleMash();
+    };
+    canvas.onclick = handleMash;
+
+    function tick(now) {
+      if (done) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      switchT -= dt;
+      if (lookingAway && switchT <= 0.45 && switchT > 0) warnT = 1;
+      else warnT = 0;
+
+      if (switchT <= 0) {
+        lookingAway = !lookingAway;
+        switchT = lookingAway ? (1.35 + Math.random() * 0.9) : (0.85 + Math.random() * 0.65);
+        if (!lookingAway) sfx('slam');
+      }
+
+      ctx.fillStyle = '#1d140e';
+      ctx.fillRect(0, 0, W, H);
+
+      // Status bar
+      ctx.fillStyle = !lookingAway ? '#7f1d1d' : (warnT ? '#78350f' : '#14532d');
+      ctx.fillRect(16, 12, W - 32, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px "Silkscreen", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        !lookingAway ? 'WATCHING YOU — FREEZE!!' : (warnT ? 'TURNING AROUND...!' : 'FACING BOARD — MASH [SPACE]!!'),
+        W / 2, 34
+      );
+      ctx.textAlign = 'left';
+
+      // Chalkboard & Professor
+      ctx.fillStyle = '#1f4232';
+      ctx.fillRect(120, 56, 240, 68);
+      if (window.PixelStudio) {
+        window.PixelStudio.drawCharacter(ctx, 'professor', window.PixelStudio.getState().professor, W / 2, 184, 2.1, {
+          mood: !lookingAway ? 'coldcall' : (warnT ? 'squint' : 'calm')
+        });
+      }
+
+      // Laptop sliding off podium toward player!
+      const lx = 310 - (meter / 100) * 190;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(lx, 152, 42, 26);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillRect(lx + 4, 156, 34, 16);
+
+      // Progress bar
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(36, 206, W - 72, 24);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillRect(38, 208, ((W - 76) * meter) / 100, 20);
+
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* HEIST 2: CHALK STORM DODGE */
+  function runHeistChalkDodge(canvas, prompt, heist) {
+    prompt.textContent = 'USE [A / D] TO DODGE FLYING CHALK FOR 5.5 SECONDS!';
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let px = W / 2;
+    let t = 5.5;
+    let chalks = [];
+    let spawnT = 0.2;
+    let done = false;
+    let last = performance.now();
+
+    function tick(now) {
+      if (done) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       t -= dt;
-      spawnTimer -= dt;
+      spawnT -= dt;
 
-      if (input.left) px -= 260 * dt;
-      if (input.right) px += 260 * dt;
+      if (input.left) px -= 285 * dt;
+      if (input.right) px += 285 * dt;
       px = Math.max(24, Math.min(W - 24, px));
 
-      if (spawnTimer <= 0) {
-        spawnTimer = 0.28;
-        chalks.push({ x: 20 + Math.random() * (W - 40), y: -10, vy: 185 + Math.random() * 110 });
+      if (spawnT <= 0) {
+        spawnT = 0.26;
+        chalks.push({ x: 24 + Math.random() * (W - 48), y: -10, vy: 195 + Math.random() * 110, eraser: Math.random() < 0.3 });
       }
 
       ctx.fillStyle = '#0f172a';
@@ -1586,156 +1944,272 @@
       ctx.fillStyle = '#1f4232';
       ctx.fillRect(10, 10, W - 20, H - 20);
 
-      // Draw student avatar dodging
       if (window.PixelStudio) {
-        window.PixelStudio.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, px, H - 16, 1.35, { mood: 'squint' });
-      } else {
-        ctx.fillStyle = '#2dd4bf';
-        ctx.fillRect(px - 14, H - 44, 28, 30);
+        window.PixelStudio.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, px, H - 18, 1.45, { mood: 'squint' });
       }
 
-      ctx.fillStyle = '#ffffff';
       for (let i = chalks.length - 1; i >= 0; i--) {
         const c = chalks[i];
         c.y += c.vy * dt;
-        ctx.fillRect(c.x - 4, c.y, 8, 16);
-        if (Math.abs(c.x - px) < 18 && c.y > H - 56 && c.y < H - 12) {
-          hit = true;
+        ctx.fillStyle = c.eraser ? '#d97706' : '#ffffff';
+        ctx.fillRect(c.x - (c.eraser ? 10 : 4), c.y, c.eraser ? 20 : 8, c.eraser ? 14 : 18);
+        if (Math.abs(c.x - px) < (c.eraser ? 22 : 16) && c.y > H - 62 && c.y < H - 12) {
+          done = true;
+          sfx('fail');
+          prompt.textContent = 'HIT BY CHALK! TRY AGAIN TO WIN YOUR LAPTOP BACK!';
+          finishRecoveryHeist(false, heist);
+          return;
         }
         if (c.y > H) chalks.splice(i, 1);
       }
 
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 14px "Silkscreen", monospace';
-      ctx.fillText(`SURVIVE: ${Math.max(0, t).toFixed(1)}s`, 20, 32);
+      ctx.fillText(`SURVIVE: ${Math.max(0, t).toFixed(1)}s`, 22, 34);
 
-      if (hit) {
-        sfx('fail');
-        prompt.textContent = 'CHALKED! STREAK RESET.';
-        runtime.score = 0;
-        showDetentionContinue(onDone);
-        return;
-      }
       if (t <= 0) {
+        done = true;
         sfx('win');
-        awardProgress(50, 15);
-        prompt.textContent = 'SMOOTH CRIMINAL! +50 XP & +15 TOKENS!';
-        showDetentionContinue(onDone);
+        prompt.textContent = 'CLEAN GETAWAY! LAPTOP RECLAIMED!';
+        finishRecoveryHeist(true, heist);
         return;
       }
-      requestAnimationFrame(step);
+      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(step);
+    requestAnimationFrame(tick);
   }
 
-  function runDetentionHeistMinigame(onDone) {
-    const stageWrap = document.getElementById('det-stage-wrap');
-    const canvas = document.getElementById('det-canvas');
-    const prompt = document.getElementById('det-prompt');
-    stageWrap.classList.remove('hidden');
-    prompt.textContent = 'MASH [SPACE] ONLY WHEN PROFESSOR LOOKS AWAY!';
-
+  /* HEIST 3: HALLWAY GAZE SNEAK */
+  function runHeistAisleSneak(canvas, prompt, heist) {
+    prompt.textContent = 'HOLD [W / SPACE] TO SNEAK UP AISLE — DODGE SWEEPING RED BEAMS!';
     const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
-    let meter = 0;
-    let lookingAway = true;
-    let switchTimer = 1.6;
+    const W = canvas.width, H = canvas.height;
+    let py = H - 24;
+    let beam1 = 0, beam2 = Math.PI;
+    let done = false;
     let last = performance.now();
 
-    function step(now) {
+    function tick(now) {
+      if (done) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      switchTimer -= dt;
-      if (switchTimer <= 0) {
-        lookingAway = !lookingAway;
-        switchTimer = lookingAway ? (1.2 + Math.random() * 1.1) : (0.9 + Math.random() * 0.7);
-      }
+      beam1 += 2.3 * dt;
+      beam2 -= 2.7 * dt;
 
-      if (input.actionJustPressed || input.pointerJustDown) {
-        clearJustPressed();
-        if (lookingAway) {
-          meter = Math.min(100, meter + 14);
-          sfx('blip');
-        } else {
-          meter = Math.max(0, meter - 28);
-          sfx('fail');
-        }
-      }
+      if (input.up || input.action || input.pointerDown) py -= 125 * dt;
+      if (input.down) py = Math.min(H - 24, py + 110 * dt);
 
-      ctx.fillStyle = '#1e140e';
+      const b1X = W / 2 + Math.sin(beam1) * 165;
+      const b2X = W / 2 + Math.sin(beam2) * 165;
+
+      ctx.fillStyle = '#14111a';
       ctx.fillRect(0, 0, W, H);
 
-      // Status banner
-      ctx.fillStyle = lookingAway ? '#14532d' : '#7f1d1d';
-      ctx.fillRect(20, 16, W - 40, 34);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 13px "Silkscreen", monospace';
-      ctx.fillText(lookingAway ? 'LOOKING AT BOARD — MASH SPACE!' : 'LOOKING AT YOU — FREEZE!', 36, 38);
+      // Goal podium + laptop at top
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(W / 2 - 44, 16, 88, 28);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillRect(W / 2 - 16, 20, 32, 18);
 
-      // Professor sprite
+      // Two sweeping patrol security beams
+      [
+        { x: b1X, y: 98 },
+        { x: b2X, y: 168 }
+      ].forEach((b) => {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.45)';
+        ctx.beginPath(); ctx.ellipse(b.x, b.y, 44, 18, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.stroke();
+
+        if (Math.abs(py - b.y) < 18 && Math.abs(W / 2 - b.x) < 42) {
+          done = true;
+          sfx('fail');
+          prompt.textContent = 'SPOTTED IN THE AISLE! TRY AGAIN!';
+          finishRecoveryHeist(false, heist);
+        }
+      });
+
+      if (done) return;
+
       if (window.PixelStudio) {
-        window.PixelStudio.drawCharacter(ctx, 'professor', window.PixelStudio.getState().professor, W / 2, 175, 2.2, {
-          mood: lookingAway ? 'calm' : 'coldcall'
-        });
+        window.PixelStudio.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, W / 2, py + 12, 1.3, { mood: 'squint' });
       }
 
-      // Swipe progress bar
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(40, 198, W - 80, 22);
-      ctx.fillStyle = '#2dd4bf';
-      ctx.fillRect(42, 200, ((W - 84) * meter) / 100, 18);
-
-      if (meter >= 100) {
+      if (py <= 48) {
+        done = true;
         sfx('win');
-        awardProgress(40, 12);
-        prompt.textContent = 'LAPTOP RECLAIMED! +40 XP!';
-        showDetentionContinue(onDone);
+        prompt.textContent = 'LAPTOP SNATCHED FROM PODIUM!';
+        finishRecoveryHeist(true, heist);
         return;
       }
-      requestAnimationFrame(step);
+      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(step);
+    requestAnimationFrame(tick);
   }
 
-  function spawnDetentionSlips() {
-    const layer = document.getElementById('chaos-debuff-layer');
-    if (!layer) return;
-    layer.classList.remove('hidden');
-    layer.innerHTML = '';
-    for (let i = 0; i < 4; i++) {
-      const slip = document.createElement('div');
-      slip.className = 'detention-slip-popup';
-      slip.textContent = 'DETENTION SLIP [TAP TO SWAT]';
-      slip.style.left = `${12 + Math.random() * 52}%`;
-      slip.style.top = `${18 + Math.random() * 58}%`;
-      slip.onclick = (e) => {
-        e.stopPropagation();
-        slip.remove();
-        sfx('blip');
-      };
-      layer.appendChild(slip);
+  /* HEIST 4: CONFISCATION LOCKER COMBO */
+  function runHeistLockerCrack(canvas, prompt, heist) {
+    prompt.textContent = 'PRESS [SPACE] OR CLICK TO LOCK ALL 3 GOLD TUMBLERS!';
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const dials = [
+      { pos: 0.1, dir: 1, spd: 1.55, locked: false },
+      { pos: 0.7, dir: -1, spd: 1.9, locked: false },
+      { pos: 0.3, dir: 1, spd: 2.25, locked: false }
+    ];
+    let cur = 0;
+    let done = false;
+    let last = performance.now();
+
+    function tryLock() {
+      if (done) return;
+      const d = dials[cur];
+      if (Math.abs(d.pos - 0.5) <= 0.14) {
+        d.pos = 0.5;
+        d.locked = true;
+        cur++;
+        sfx('score');
+        if (cur >= 3) {
+          done = true;
+          sfx('win');
+          prompt.textContent = 'LOCKER POPPED OPEN — LAPTOP RECLAIMED!';
+          finishRecoveryHeist(true, heist);
+        }
+      } else {
+        done = true;
+        sfx('fail');
+        prompt.textContent = 'JAMMED THE PADLOCK! TRY AGAIN!';
+        finishRecoveryHeist(false, heist);
+      }
     }
+
+    runtime.activeHeistHandler = (ev) => { if (ev === 'action') tryLock(); };
+    canvas.onclick = tryLock;
+
+    function tick(now) {
+      if (done) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      for (let i = cur; i < 3; i++) {
+        dials[i].pos += dials[i].dir * dials[i].spd * dt;
+        if (dials[i].pos < 0.08) { dials[i].pos = 0.08; dials[i].dir = 1; }
+        if (dials[i].pos > 0.92) { dials[i].pos = 0.92; dials[i].dir = -1; }
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(46, 26, W - 92, H - 52);
+
+      // Gold center unlock line
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      ctx.fillRect(46, H / 2 - 22, W - 92, 44);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(46, H / 2 - 22, W - 92, 44);
+
+      dials.forEach((d, i) => {
+        const dx = 110 + i * 130;
+        ctx.fillStyle = d.locked ? '#14532d' : '#1e293b';
+        ctx.fillRect(dx - 32, 40, 64, H - 80);
+        const py = 54 + d.pos * (H - 108);
+        ctx.fillStyle = d.locked ? '#4ade80' : (i === cur ? '#facc15' : '#94a3b8');
+        ctx.fillRect(dx - 24, py - 12, 48, 24);
+      });
+
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   }
 
-  function clearChaosDebuffUI() {
-    const layer = document.getElementById('chaos-debuff-layer');
-    if (layer) {
-      layer.innerHTML = '';
-      layer.classList.add('hidden');
+  /* HEIST 5: PAPER BALL DECOY TOSS */
+  function runHeistDecoyToss(canvas, prompt, heist) {
+    prompt.textContent = 'PRESS [SPACE] OR CLICK IN GREEN ZONE TO SINK DECOY & GRAB LAPTOP!';
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    let cur = 0.1;
+    let dir = 1;
+    let toss = null;
+    let done = false;
+    let last = performance.now();
+
+    function fire() {
+      if (done || toss) return;
+      const good = Math.abs(cur - 0.5) <= 0.14;
+      toss = { t: 0, good };
+      sfx('jump');
     }
+
+    runtime.activeHeistHandler = (ev) => { if (ev === 'action') fire(); };
+    canvas.onclick = fire;
+
+    function tick(now) {
+      if (done) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (toss) {
+        toss.t += dt * 1.9;
+        if (toss.t >= 1) {
+          done = true;
+          if (toss.good) {
+            sfx('win');
+            prompt.textContent = 'SWISH! PROFESSOR DISTRACTED — LAPTOP RECLAIMED!';
+            finishRecoveryHeist(true, heist);
+          } else {
+            sfx('fail');
+            prompt.textContent = 'BRICKED THE DECOY! TRY AGAIN!';
+            finishRecoveryHeist(false, heist);
+          }
+          return;
+        }
+      } else {
+        cur += dir * 1.35 * dt;
+        if (cur < 0.05) { cur = 0.05; dir = 1; }
+        if (cur > 0.95) { cur = 0.95; dir = -1; }
+      }
+
+      ctx.fillStyle = '#1c1512';
+      ctx.fillRect(0, 0, W, H);
+
+      // Trash can across the hall
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(W - 96, 128, 52, 62);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(W - 92, 132, 44, 10);
+
+      if (window.PixelStudio) {
+        window.PixelStudio.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, 74, 192, 1.5, { mood: 'squint' });
+      }
+
+      if (toss) {
+        const tx = toss.good ? W - 70 : W - 135;
+        const bx = 84 + (tx - 84) * toss.t;
+        const by = 152 - Math.sin(toss.t * Math.PI) * 105;
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Throw Timing Bar
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(46, H - 42, W - 92, 22);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(46 + (W - 92) * 0.36, H - 40, (W - 92) * 0.28, 18);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(46 + cur * (W - 92) - 4, H - 45, 8, 28);
+
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   }
 
   /* ========================================================================
-     9. GOOGLE DOC DISGUISE MODE (TAB / `) + FAKE TYPING (ESC)
+     10. ULTRA-DISCREET MULTI-PAGE GOOGLE DOC DISGUISE MODE
+         Works even during Cold Call Lockout + Mouse Scroll Wheel + Page 2, 3...
      ======================================================================== */
   function toggleDisguiseMode() {
-    if (isMobileViewport() || runtime.coldCallActive || runtime.detentionActive) return;
+    if (isMobileViewport() || !save.schoolMode || runtime.detentionActive) return;
     if (runtime.disguiseActive) {
-      if (Date.now() < runtime.wireframeLockUntil) {
-        toast('PRINT LAYOUT LOCK ACTIVE — WAIT OUT TIMER!');
-        return;
-      }
       exitDisguiseMode();
     } else {
       enterDisguiseMode();
@@ -1754,7 +2228,11 @@
     syncDisguiseOutlineWithBoard();
     mountCanvasIntoDisguise();
 
-    // Camouflage browser tab title & favicon
+    // Seamlessly transfer active Cold Call / 20-Min Lockout into Stealth Google Docs Card!
+    if (runtime.coldCallActive && runtime.activeColdCall) {
+      renderColdCallUI();
+    }
+
     const subject = runtime.currentBoardSlide ? runtime.currentBoardSlide.subject : 'Torts';
     const prose = window.ColdCallBank ? window.ColdCallBank.getOutlineProse(subject) : { docTitle: 'Class_Outline_Notes' };
     document.title = `${prose.docTitle} - Google Docs`;
@@ -1769,6 +2247,11 @@
     document.getElementById('disguise-shell')?.classList.add('hidden');
     restoreCanvasFromDisguise();
 
+    // Transfer active Cold Call / Lockout back to desktop modal!
+    if (runtime.coldCallActive && runtime.activeColdCall) {
+      renderColdCallUI();
+    }
+
     document.title = ORIGINAL_TITLE;
     const fav = document.getElementById('dynamic-favicon');
     if (fav) fav.href = ARCADE_FAVICON;
@@ -1776,16 +2259,16 @@
 
   function mountCanvasIntoDisguise() {
     const slot = document.getElementById('disguise-game-slot');
-    if (!slot || !runtime.activeCanvas) return;
+    if (!slot) return;
     slot.innerHTML = '';
-    slot.appendChild(runtime.activeCanvas);
-    syncCanvasSize(runtime.activeCanvas);
+    slot.appendChild(sharedGameCanvas);
+    syncCanvasSize(sharedGameCanvas);
   }
 
   function restoreCanvasFromDisguise() {
-    if (runtime.activeSlide && runtime.activeCanvas && runtime.activeCanvas.parentElement !== runtime.activeSlide) {
-      runtime.activeSlide.appendChild(runtime.activeCanvas);
-      syncCanvasSize(runtime.activeCanvas);
+    if (runtime.activeSlide && sharedGameCanvas.parentElement !== runtime.activeSlide) {
+      runtime.activeSlide.appendChild(sharedGameCanvas);
+      syncCanvasSize(sharedGameCanvas);
     }
   }
 
@@ -1798,8 +2281,17 @@
     const figEl = document.getElementById('gdoc-fig-title');
     const titleEl = document.querySelector('.gdoc-doc-title');
 
-    if (topEl) topEl.innerHTML = prose.topHtml;
-    if (botEl) botEl.innerHTML = prose.bottomHtml;
+    if (topEl) {
+      topEl.innerHTML = prose.topHtml + `
+        <p class="gdoc-p"><strong>C. Doctrinal Application &amp; Case Distinctions:</strong> Distinguish threshold rule elements from policy exceptions highlighted during lecture; verify whether statutory codifications modify common-law defaults in controlling appellate authority before applying the standard to exam fact patterns.</p>
+      `;
+    }
+    if (botEl) {
+      botEl.innerHTML = prose.bottomHtml + `
+        <p class="gdoc-p"><strong>D. Issue-Spotting Checklist:</strong> (1) Identify the governing legal framework and burden of proof; (2) isolate contested factual elements supported by the record; (3) address counterarguments and minority rule splits; (4) synthesize holdings cleanly into concise IRAC paragraphs.</p>
+        <p class="gdoc-p"><strong>E. Reading Assignment Cross-Reference:</strong> Review supplemental seminar slides alongside the statutory appendix and reconcile dissenting opinions regarding institutional competence, administrative efficiency, and doctrinal predictability.</p>
+      `;
+    }
     if (figEl) figEl.textContent = prose.figTitle;
     if (titleEl && document.activeElement !== titleEl) titleEl.textContent = prose.docTitle;
     if (runtime.disguiseActive) document.title = `${prose.docTitle} - Google Docs`;
@@ -1808,33 +2300,63 @@
   function toggleFakeTyping() {
     runtime.fakeTyping = !runtime.fakeTyping;
     const box = document.getElementById('gdoc-faketype-box');
-    const out = document.getElementById('gdoc-faketype-output');
     if (runtime.fakeTyping) {
       box?.classList.remove('hidden');
-      if (out && !out.textContent) runtime.fakeTypeCursor = 0;
+      const ws = document.getElementById('gdoc-workspace');
+      if (ws) ws.scrollTop = ws.scrollHeight;
     } else {
       box?.classList.add('hidden');
     }
+  }
+
+  function getActiveFakeTypeTarget() {
+    const pagesWrap = document.getElementById('gdoc-pages-container');
+    if (!pagesWrap) return null;
+    const streams = pagesWrap.querySelectorAll('.gdoc-faketype-stream');
+    return streams[streams.length - 1] || document.getElementById('gdoc-faketype-output');
   }
 
   function advanceFakeTyping() {
     if (!window.ColdCallBank) return;
     const subject = runtime.currentBoardSlide ? runtime.currentBoardSlide.subject : 'Torts';
     const stream = window.ColdCallBank.getFakeTypeText(subject);
-    const out = document.getElementById('gdoc-faketype-output');
-    if (!out) return;
-    const chunk = stream.slice(runtime.fakeTypeCursor, runtime.fakeTypeCursor + 5);
-    runtime.fakeTypeCursor = (runtime.fakeTypeCursor + 5) % stream.length;
-    out.textContent += chunk;
-    if (out.textContent.length > 520) {
-      out.textContent = out.textContent.slice(-420);
+    let target = getActiveFakeTypeTarget();
+    if (!target) return;
+
+    const chunk = stream.slice(runtime.fakeTypeCursor, runtime.fakeTypeCursor + 6);
+    runtime.fakeTypeCursor = (runtime.fakeTypeCursor + 6) % stream.length;
+    target.textContent += chunk;
+    runtime.fakeTypeWordCount += (chunk.match(/\s/g) || []).length;
+
+    // Auto-flow onto continuing Google Doc pages (Page 2, Page 3, Page 4...)!
+    const maxCharsPerPage = runtime.fakeTypePages === 1 ? 680 : 1850;
+    if (target.textContent.length >= maxCharsPerPage) {
+      // Remove blinking caret from finished page and append a real new page!
+      document.querySelectorAll('.gdoc-caret').forEach((c) => c.remove());
+      runtime.fakeTypePages++;
+      const pagesWrap = document.getElementById('gdoc-pages-container');
+      const newPage = document.createElement('article');
+      newPage.className = 'gdoc-page';
+      newPage.dataset.page = String(runtime.fakeTypePages);
+      newPage.innerHTML = `
+        <p class="gdoc-h1">${escapeHtml(subject.toUpperCase())} — CONTINUING LECTURE NOTES (CONT.)</p>
+        <div class="gdoc-faketype" style="border-top:none;margin-top:0;padding:0;">
+          <div class="gdoc-faketype-stream"></div><span class="gdoc-caret">|</span>
+        </div>
+        <div class="gdoc-page-footer">Page ${runtime.fakeTypePages}</div>
+      `;
+      pagesWrap.appendChild(newPage);
     }
-    runtime.suspicion = Math.max(0, runtime.suspicion - 1.5);
+
+    const ws = document.getElementById('gdoc-workspace');
+    if (ws) ws.scrollTop = ws.scrollHeight;
+
+    runtime.suspicion = Math.max(0, runtime.suspicion - 1.6);
     updateSuspicionUI();
   }
 
   /* ========================================================================
-     10. YELLOW LEGAL NOTEPAD MENU (5 TABS: AVATARS, STATS, DOCKET, GAMES, SHOP)
+     11. YELLOW LEGAL NOTEPAD MENU (5 TABS + PACK DROPDOWN + SHOP THUMBS)
      ======================================================================== */
   function openNotepad(tabKey) {
     if (runtime.coldCallActive || runtime.detentionActive) return;
@@ -1870,7 +2392,8 @@
       deskTag.textContent = `${window.PixelStudio.getState().student.name.toUpperCase()} • LVL ${info.level}`;
     }
     if (subBanner) {
-      subBanner.textContent = `PAUSE // ${save.inClassValue ? 'IN-CLASS MODE' : 'OFF-DUTY MODE'}`;
+      const modeStr = !save.schoolMode ? 'PURE ARCADE' : (save.inClassValue ? 'IN-CLASS MODE' : 'OFF-DUTY MODE');
+      subBanner.textContent = `PAUSE // ${modeStr}`;
     }
   }
 
@@ -1900,26 +2423,31 @@
 
   function renderStatsTab(page) {
     const s = save.stats;
-    const totalGames = (window.DeweyArcade.games || []).length;
+    const totalGames = getOrderedAllGames().length;
     const playedPbs = Object.keys(save.highScores).length;
 
     page.innerHTML = `
       <div class="ink-grid-2">
         <div class="ink-box">
-          <h3>CAREER RECORD</h3>
-          <div style="font-size:17px;line-height:1.55;">
+          <h3>CAREER &amp; CLASSROOM CONTROLS</h3>
+          <div style="font-size:16.5px;line-height:1.5;">
             <div><strong>Games Played:</strong> ${s.gamesPlayed}</div>
             <div><strong>Unique High Scores Set:</strong> ${playedPbs} / ${totalGames}</div>
             <div><strong>Best Rocket Docket Streak:</strong> ${s.bestDocketStreak} stages</div>
             <div><strong>Turbo Docket Boss Clears:</strong> ${s.turboClears}</div>
             <div><strong>Cold Calls Survived / Missed:</strong> ${s.coldCallsSurvived} / ${s.coldCallsMissed}</div>
-            <div><strong>Detention Roulette Spins:</strong> ${s.detentionSpins}</div>
+            <div><strong>Laptop Recovery Heists Won:</strong> ${s.heistsWon || 0}</div>
           </div>
-          <div style="margin-top:12px;border-top:1.5px dashed #78716c;padding-top:10px;">
-            <div style="font-family:var(--font-pixel);font-size:8px;margin-bottom:6px;">TODAY’S CLASSROOM STATUS:</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="ink-btn ${save.inClassValue ? 'active' : ''}" id="btn-set-inclass">IN CLASS (STEALTH)</button>
-              <button type="button" class="ink-btn ${!save.inClassValue ? 'active' : ''}" id="btn-set-offduty">OFF-DUTY (ROULETTE)</button>
+
+          <div style="margin-top:10px;border-top:1.5px dashed #78716c;padding-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="ink-btn ${save.inClassValue ? 'active' : ''}" id="btn-set-inclass">IN CLASS</button>
+              <button type="button" class="ink-btn ${!save.inClassValue ? 'active' : ''}" id="btn-set-offduty">OFF-DUTY</button>
+              <button type="button" class="ink-btn ${save.dayMode === 'night' ? 'active' : ''}" id="btn-pad-daynight">${save.dayMode === 'night' ? '☾ NIGHT' : '☀ DAY'}</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="ink-btn ${save.profInRoom ? 'active' : ''}" id="btn-pad-prof">PROFESSOR: ${save.profInRoom ? 'IN ROOM' : 'STEPPED OUT'}</button>
+              <button type="button" class="ink-btn ${save.schoolMode ? 'active' : ''}" id="btn-pad-school">SCHOOL MODE: ${save.schoolMode ? 'ON' : 'OFF'}</button>
             </div>
           </div>
         </div>
@@ -1938,28 +2466,19 @@
     `;
 
     page.querySelector('#btn-set-inclass').onclick = () => {
-      save.inClassDate = todayStr();
-      save.inClassValue = true;
-      configureAudioForClassStatus(true);
-      persistSave();
-      renderStatsTab(page);
-      toast('SWITCHED TO IN-CLASS MODE');
+      save.inClassDate = todayStr(); save.inClassValue = true;
+      configureAudioForClassStatus(true); persistSave(); renderStatsTab(page);
     };
-
     page.querySelector('#btn-set-offduty').onclick = () => {
-      save.inClassDate = todayStr();
-      save.inClassValue = false;
-      configureAudioForClassStatus(false);
-      persistSave();
-      renderStatsTab(page);
-      toast('SWITCHED TO OFF-DUTY MODE');
+      save.inClassDate = todayStr(); save.inClassValue = false;
+      configureAudioForClassStatus(false); persistSave(); renderStatsTab(page);
     };
+    page.querySelector('#btn-pad-daynight').onclick = () => { toggleDayNight(); renderStatsTab(page); };
+    page.querySelector('#btn-pad-prof').onclick = () => { toggleProfInRoom(); renderStatsTab(page); };
+    page.querySelector('#btn-pad-school').onclick = () => { toggleSchoolMode(); renderStatsTab(page); };
 
     page.querySelector('#btn-export-save').onclick = () => {
-      const payload = {
-        save,
-        avatars: window.PixelStudio ? window.PixelStudio.getState() : null
-      };
+      const payload = { save, avatars: window.PixelStudio ? window.PixelStudio.getState() : null };
       const code = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
       const box = page.querySelector('#save-code-box');
       box.value = code;
@@ -1971,18 +2490,12 @@
       const box = page.querySelector('#save-code-box');
       try {
         const decoded = JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
-        if (decoded.save) {
-          save = Object.assign(cloneObj(DEFAULT_SAVE), decoded.save);
-          persistSave();
-        }
-        if (decoded.avatars && window.PixelStudio) {
-          window.PixelStudio.setState(decoded.avatars);
-        }
+        if (decoded.save) { save = Object.assign(cloneObj(DEFAULT_SAVE), decoded.save); persistSave(); }
+        if (decoded.avatars && window.PixelStudio) window.PixelStudio.setState(decoded.avatars);
+        applyEnvironmentClasses();
         toast('SAVE CODE IMPORTED!');
         renderStatsTab(page);
-      } catch (e) {
-        toast('INVALID SAVE CODE');
-      }
+      } catch (e) { toast('INVALID SAVE CODE'); }
     };
 
     page.querySelector('#btn-launch-daily-stats').onclick = () => startDailySeed();
@@ -1990,14 +2503,14 @@
 
   function renderDocketTab(page) {
     const sName = window.PixelStudio ? window.PixelStudio.getState().student.name : 'DEWEY';
-    const pName = window.PixelStudio ? window.PixelStudio.getState().professor.name : 'PROF. STERLING';
+    const pName = getCustomProfName();
 
     page.innerHTML = `
       <div class="ink-grid-2">
         <div class="ink-box">
           <h3>ROCKET DOCKET</h3>
           <p style="margin:0 0 10px;font-size:16px;line-height:1.3;">
-            Rapid-fire 5-second microgames with the bottom <strong>Chalk-Line Slam</strong> timer, zero-second <strong>OBJECTION!</strong> bursts, and Case-Folder intermissions.
+            Rapid-fire microgames with the bottom <strong>Chalk-Line Slam</strong> timer, frozen WarioWare command intros, <strong>OBJECTION!</strong> bursts, and Case-Folder intermissions.
           </p>
           <ul style="margin:0 0 12px;padding-left:18px;font-size:15px;">
             <li>3 Hall Pass lives • Speeds up every 4 stages</li>
@@ -2023,11 +2536,11 @@
 
       <div class="ink-box" style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
         <div>
-          <strong>DAILY 5-GAME SEED #${String(getDailySeedNumber()).slice(-4)}:</strong> Everyone gets the exact same 5-game lineup today.
+          <strong>DAILY 5-GAME SEED #${String(getDailySeedNumber()).slice(-4)}:</strong> Same 5-game lineup all day.
         </div>
         <div style="display:flex;gap:8px;">
           <button type="button" class="ink-btn" id="btn-docket-daily">PLAY DAILY SEED</button>
-          <button type="button" class="ink-btn" id="btn-docket-regular">BACK TO REGULAR FEED</button>
+          <button type="button" class="ink-btn" id="btn-docket-regular">RANDOM ARCADE FEED</button>
         </div>
       </div>
     `;
@@ -2038,20 +2551,28 @@
     page.querySelector('#btn-docket-regular').onclick = () => {
       exitDocketMode();
       closeNotepad();
-      buildFeed(getEnabledGamesPool());
+      buildFeed(shuffleArray(getEnabledGamesPool()));
     };
   }
 
   function renderGameSelectTab(page) {
-    const q = (runtime.gsSearch || '').trim().toLowerCase();
-    const allGames = window.DeweyArcade.games || [];
+    const orderedPacks = getOrderedPacks();
+    const allGames = getOrderedAllGames();
+
+    const packOptionsHtml = orderedPacks.map((p) =>
+      `<option value="${escapeAttr(p.id)}" ${runtime.gsSelectedPack === p.id ? 'selected' : ''}>${escapeHtml(p.num)}: ${escapeHtml(p.name)} (${p.games.length})</option>`
+    ).join('');
 
     page.innerHTML = `
       <div class="gs-toolbar">
         <button type="button" class="ink-btn ${runtime.gsFilterMode === 'pack' ? 'active' : ''}" data-gs-mode="pack">BY PACK</button>
-        <button type="button" class="ink-btn ${runtime.gsFilterMode === 'all' ? 'active' : ''}" data-gs-mode="all">ALL GAMES (${allGames.length})</button>
-        <button type="button" class="ink-btn ${runtime.gsFilterMode === 'fav' ? 'active' : ''}" data-gs-mode="fav">FAVORITES ♥ (${save.favorites.length})</button>
-        <input id="gs-search-input" class="ink-input gs-search" type="search" value="${escapeAttr(runtime.gsSearch)}" placeholder="Search title, pack, or keyword..." />
+        <button type="button" class="ink-btn ${runtime.gsFilterMode === 'all' ? 'active' : ''}" data-gs-mode="all">ALL (${allGames.length})</button>
+        <button type="button" class="ink-btn ${runtime.gsFilterMode === 'fav' ? 'active' : ''}" data-gs-mode="fav">FAV ♥ (${save.favorites.length})</button>
+        <select id="gs-pack-dropdown" class="ink-select gs-pack-select" aria-label="Jump to Game Pack">
+          <option value="ALL" ${runtime.gsSelectedPack === 'ALL' ? 'selected' : ''}>ALL PACKS (P01–P20)</option>
+          ${packOptionsHtml}
+        </select>
+        <input id="gs-search-input" class="ink-input gs-search" type="search" value="${escapeAttr(runtime.gsSearch)}" placeholder="Search games..." />
       </div>
       <div id="gs-results-body"></div>
     `;
@@ -2061,6 +2582,13 @@
         runtime.gsFilterMode = btn.getAttribute('data-gs-mode');
         renderGameSelectTab(page);
       };
+    });
+
+    const packDrop = page.querySelector('#gs-pack-dropdown');
+    packDrop.addEventListener('change', () => {
+      runtime.gsSelectedPack = packDrop.value;
+      if (runtime.gsSelectedPack !== 'ALL') runtime.gsFilterMode = 'pack';
+      populateGameSelectBody(page.querySelector('#gs-results-body'));
     });
 
     const searchInput = page.querySelector('#gs-search-input');
@@ -2074,17 +2602,34 @@
 
   function populateGameSelectBody(body) {
     if (!body) return;
+    if (thumbObserver) thumbObserver.disconnect();
+
     const q = (runtime.gsSearch || '').trim().toLowerCase();
     const matches = (g) => {
       if (runtime.gsFilterMode === 'fav' && !save.favorites.includes(g.id)) return false;
+      if (runtime.gsSelectedPack !== 'ALL' && g.packId !== runtime.gsSelectedPack) return false;
       if (!q) return true;
       return `${g.title} ${g.desc} ${g.packName} ${g.packNum}`.toLowerCase().includes(q);
     };
 
     body.innerHTML = '';
 
+    // Lazy-render thumbnails ONLY as cards scroll into view (prevents mobile crash!)
+    const scrollRoot = document.querySelector('.notepad-paper');
+    thumbObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const img = entry.target;
+          const gid = img.dataset.thumbGameId;
+          const game = window.DeweyArcade.gamesById.get(gid);
+          if (game) renderGameThumbnailIntoImg(img, game);
+          thumbObserver.unobserve(img);
+        }
+      });
+    }, { root: scrollRoot, rootMargin: '160px' });
+
     if (runtime.gsFilterMode === 'pack') {
-      const packs = Array.from(window.DeweyArcade.packs.values());
+      const packs = getOrderedPacks().filter((p) => runtime.gsSelectedPack === 'ALL' || p.id === runtime.gsSelectedPack);
       let shownAny = false;
 
       packs.forEach((pack) => {
@@ -2122,7 +2667,7 @@
         body.innerHTML = `<div class="ink-box">No games match "${escapeHtml(runtime.gsSearch)}".</div>`;
       }
     } else {
-      const list = (window.DeweyArcade.games || []).filter(matches);
+      const list = getOrderedAllGames().filter(matches);
       if (!list.length) {
         body.innerHTML = `<div class="ink-box">${runtime.gsFilterMode === 'fav' ? 'Tap ♥ on any game to save it to Favorites!' : 'No matching games found.'}</div>`;
         return;
@@ -2141,7 +2686,7 @@
 
     card.innerHTML = `
       <div class="gs-thumb-wrap">
-        <canvas class="gs-thumb-canvas" width="160" height="96"></canvas>
+        <img class="gs-thumb-canvas" alt="${escapeAttr(game.title)}" data-thumb-game-id="${escapeAttr(game.id)}" />
         <span class="gs-thumb-badge">${escapeHtml(game.packNum)}</span>
         <span class="gs-thumb-pb">PB: ${pb}</span>
       </div>
@@ -2153,8 +2698,12 @@
       </div>
     `;
 
-    // Render cached procedural 16-bit thumbnail cleanly
-    renderGameThumbnail(card.querySelector('.gs-thumb-canvas'), game);
+    const imgEl = card.querySelector('img');
+    if (thumbDataCache.has(game.id)) {
+      imgEl.src = thumbDataCache.get(game.id);
+    } else if (thumbObserver) {
+      thumbObserver.observe(imgEl);
+    }
 
     card.querySelector('[data-launch="regular"]').onclick = (e) => {
       e.stopPropagation();
@@ -2174,24 +2723,21 @@
     hideTitleScreen();
     runtime.dailySeedActive = false;
 
-    const all = window.DeweyArcade.games || [];
     if (asRocketDocket) {
-      const target = window.DeweyArcade.gamesById.get(gameId);
-      const rest = shuffleArray(all.filter((g) => g.id !== gameId));
-      const queue = target ? [target, ...rest] : rest;
-      startDocketMode(false);
-      buildFeed(queue, gameId);
-      launchDocketStage();
+      startDocketMode(false, gameId);
     } else {
       exitDocketMode();
-      buildFeed(all, gameId);
+      const target = window.DeweyArcade.gamesById.get(gameId);
+      const rest = shuffleArray(getEnabledGamesPool().filter((g) => g.id !== gameId));
+      const queue = target ? [target, ...rest] : rest;
+      buildFeed(queue, gameId);
     }
   }
 
   function renderShopTab(page) {
     page.innerHTML = `
       <div class="ink-box" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
-        <div><strong>XP &amp; TOKEN SHOP</strong> — Unlock avatar cosmetics &amp; 0.7 ink notepad doodles.</div>
+        <div><strong>XP &amp; TOKEN SHOP</strong> — Preview &amp; unlock avatar cosmetics and 0.7 ink doodles.</div>
         <div style="font-family:var(--font-pixel);font-size:11px;">★ ${save.tokens} TOKENS</div>
       </div>
       <div class="gs-card-grid" id="shop-grid"></div>
@@ -2205,17 +2751,23 @@
       card.style.display = 'flex';
       card.style.flexDirection = 'column';
       card.style.gap = '6px';
+
       card.innerHTML = `
+        <div class="shop-thumb-wrap" data-shop-preview="${escapeAttr(item.id)}"></div>
         <div style="display:flex;justify-content:space-between;font-family:var(--font-pixel);font-size:8px;color:#57534e;">
           <span>${item.cat}</span>
           <span>${owned ? 'OWNED ✓' : `★ ${item.cost}`}</span>
         </div>
         <div style="font-family:var(--font-display);font-size:22px;line-height:1;">${escapeHtml(item.name)}</div>
-        <div style="font-size:14px;flex:1;">${escapeHtml(item.desc)}</div>
+        <div style="font-size:13.5px;flex:1;">${escapeHtml(item.desc)}</div>
         <button type="button" class="ink-btn ${owned ? '' : 'active'}" ${owned || save.tokens < item.cost ? 'disabled' : ''}>
           ${owned ? 'UNLOCKED' : (save.tokens >= item.cost ? `BUY (★ ${item.cost})` : `NEED ★ ${item.cost}`)}
         </button>
       `;
+
+      // Render visual thumbnail preview for every Shop item!
+      const thumbWrap = card.querySelector('.shop-thumb-wrap');
+      renderShopItemThumbnail(thumbWrap, item);
 
       card.querySelector('button').onclick = () => {
         if (owned || save.tokens < item.cost) return;
@@ -2231,19 +2783,53 @@
     });
   }
 
+  function renderShopItemThumbnail(wrap, item) {
+    if (!wrap) return;
+    if (item.cat === 'DOODLE' && window.PixelStudio && window.PixelStudio.MARGIN_DOODLES[item.doodleKey]) {
+      wrap.innerHTML = `<div style="transform:scale(2.1);display:flex;align-items:center;justify-content:center;">${window.PixelStudio.MARGIN_DOODLES[item.doodleKey].svg}</div>`;
+      return;
+    }
+
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 90;
+    c.className = 'shop-thumb-canvas';
+    wrap.appendChild(c);
+
+    if (window.PixelStudio && typeof window.PixelStudio.renderShopPreview === 'function') {
+      window.PixelStudio.renderShopPreview(c, item);
+    } else if (window.PixelStudio) {
+      // Clean fallback preview using current PixelStudio avatar renderer
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(0, 0, 160, 90);
+      const base = cloneObj(window.PixelStudio.getState().student);
+      if (item.id === 'paper_bag_mask') base.accessory = 46;
+      else if (item.id === 'gold_crown') base.accessory = 47;
+      else if (item.id === 'pixel_shades') base.accessory = 48;
+      else if (item.id === 'judge_wig') base.accessory = 49;
+      else if (item.id === 'hair_anime') base.hair = 47;
+      else if (item.id === 'hair_teal') base.hair = 48;
+      else if (item.id === 'hair_super') base.hair = 49;
+      else if (item.id === 'outfit_champ') base.outfit = 48;
+      else if (item.id === 'outfit_robe') base.outfit = 49;
+      window.PixelStudio.drawCharacter(ctx, 'student', base, 80, 92, 1.95, { mood: 'celebrate', noShadow: true });
+    }
+  }
+
   function startDailySeed() {
     closeNotepad();
     hideTitleScreen();
     exitDocketMode();
     runtime.dailySeedActive = true;
     const rng = seededRandom(getDailySeedNumber());
-    const picks = shuffleArray(window.DeweyArcade.games || [], rng).slice(0, 5);
+    const picks = shuffleArray(getOrderedAllGames(), rng).slice(0, 5);
     buildFeed(picks);
     toast(`DAILY 5-GAME SEED #${String(getDailySeedNumber()).slice(-4)} LOADED!`);
   }
 
   /* ========================================================================
-     11. ACTION RAIL, BOOT SCREEN & INPUT BINDINGS
+     12. ACTION RAIL, BOOT SCREEN & INPUT BINDINGS
      ======================================================================== */
   function hideTitleScreen() {
     runtime.started = true;
@@ -2282,10 +2868,17 @@
   }
 
   function bindEvents() {
-    // Unlock Web Audio on first user interaction anywhere
     const firstTap = () => unlockAudioGesture();
     window.addEventListener('pointerdown', firstTap, { passive: true });
     window.addEventListener('keydown', firstTap, { passive: true });
+
+    // Classroom Quick Toggles & Lean-in Bar
+    document.getElementById('btn-toggle-daynight')?.addEventListener('click', toggleDayNight);
+    document.getElementById('btn-toggle-prof')?.addEventListener('click', toggleProfInRoom);
+    document.getElementById('btn-toggle-school')?.addEventListener('click', toggleSchoolMode);
+    document.getElementById('btn-lean-prof-back')?.addEventListener('click', toggleProfInRoom);
+    document.getElementById('btn-lean-school-on')?.addEventListener('click', toggleSchoolMode);
+    document.getElementById('btn-lean-open-pad')?.addEventListener('click', () => openNotepad('games'));
 
     // Daily "Are You in Class?" Boot Buttons
     document.getElementById('btn-inclass-yes')?.addEventListener('click', () => {
@@ -2304,7 +2897,7 @@
       persistSave();
       document.getElementById('inclass-modal')?.classList.add('hidden');
       unlockAudioGesture();
-      toast(isMobileViewport() ? 'OFF-DUTY: FULL AUDIO ON' : 'OFF-DUTY: AUDIO ON + DETENTION ROULETTE');
+      toast(isMobileViewport() ? 'OFF-DUTY: FULL AUDIO ON' : 'OFF-DUTY: AUDIO ON + RECOVERY ROULETTE');
     });
 
     // Title Boot Buttons
@@ -2318,11 +2911,22 @@
     document.getElementById('btn-boot-daily')?.addEventListener('click', () => startDailySeed());
     document.getElementById('btn-boot-notepad')?.addEventListener('click', () => openNotepad('avatars'));
 
+    // Rocket Docket Lose Screen Buttons
+    document.getElementById('btn-rd-replay')?.addEventListener('click', () => startDocketMode(runtime.mode === 'turbo'));
+    document.getElementById('btn-rd-select')?.addEventListener('click', () => {
+      exitDocketMode();
+      openNotepad('games');
+    });
+    document.getElementById('btn-rd-feed')?.addEventListener('click', () => {
+      exitDocketMode();
+      buildFeed(shuffleArray(getEnabledGamesPool()));
+    });
+
     // Right Action Rail
     document.getElementById('btn-action-fav')?.addEventListener('click', toggleFavorite);
     document.getElementById('btn-action-retry')?.addEventListener('click', () => {
       if (runtime.mode !== 'regular') startDocketMode(runtime.mode === 'turbo');
-      else startCurrentGameInstance();
+      else startCurrentGameInstance(true);
     });
     document.getElementById('btn-action-sound')?.addEventListener('click', toggleMute);
     document.getElementById('btn-action-share')?.addEventListener('click', shareCurrentGame);
@@ -2339,24 +2943,61 @@
     document.getElementById('btn-close-notepad')?.addEventListener('click', closeNotepad);
     document.getElementById('btn-exit-disguise')?.addEventListener('click', toggleDisguiseMode);
 
-    // Keyboard Controls + Reactive Laptop Keycaps
-    window.addEventListener('keydown', (e) => {
-      // Allow typing inside editable inputs
-      const tag = document.activeElement && document.activeElement.tagName;
-      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
+    // Disguise Mode Mouse Scroll Wheel -> Next / Prev Game!
+    document.getElementById('disguise-shell')?.addEventListener('wheel', (e) => {
+      if (!runtime.disguiseActive || runtime.fakeTyping || runtime.coldCallActive || runtime.mode !== 'regular') return;
+      if (Math.abs(e.deltaY) < 18) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - runtime.lastWheelSwitchTs < 360) return;
+      runtime.lastWheelSwitchTs = now;
+      scrollToSlide(runtime.activeIndex + (e.deltaY > 0 ? 1 : -1));
+    }, { passive: false });
 
+    // Keyboard Controls + Reactive 5-Row Keycaps + Secret B+E+N+O Combo
+    window.addEventListener('keydown', (e) => {
+      heldKeyCodes.add(e.code);
       lightKeycap(e.code, true);
 
+      // Secret Hold B + E + N + O bypass works ANYWHERE during Cold Call / Lockout!
+      checkSecretBypassCombo();
+
+      const tag = document.activeElement && document.activeElement.tagName;
+      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable);
+
+      // Allow Tab / ` to switch into/out of Google Doc Disguise EVEN during Cold Call Lockout!
+      if ((e.code === 'Tab' || e.code === 'Backquote') && !runtime.detentionActive) {
+        if (!isEditing || runtime.coldCallActive) {
+          e.preventDefault();
+          toggleDisguiseMode();
+          return;
+        }
+      }
+
       if (runtime.coldCallActive) return;
+
+      // Active Laptop Recovery Heist direct action hook (Fixes Spacebar in Desk Swipe!)
+      if (runtime.detentionActive) {
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); input.left = true; input.leftJustPressed = true; }
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); input.right = true; input.rightJustPressed = true; }
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') { e.preventDefault(); input.up = true; input.upJustPressed = true; }
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') { e.preventDefault(); input.down = true; input.downJustPressed = true; }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!e.repeat && typeof runtime.activeHeistHandler === 'function') {
+            runtime.activeHeistHandler('action');
+          }
+          input.action = true;
+          input.actionJustPressed = true;
+        }
+        return;
+      }
 
       // Disguise Fake-Typing intercepts keys when active
       if (runtime.disguiseActive && runtime.fakeTyping) {
         if (e.code === 'Escape') {
           e.preventDefault();
           toggleFakeTyping();
-        } else if (e.code === 'Tab' || e.code === 'Backquote') {
-          e.preventDefault();
-          toggleDisguiseMode();
         } else if (e.key.length === 1) {
           e.preventDefault();
           advanceFakeTyping();
@@ -2369,13 +3010,6 @@
         return;
       }
 
-      // Global shortcuts
-      if (e.code === 'Tab' || e.code === 'Backquote') {
-        e.preventDefault();
-        toggleDisguiseMode();
-        return;
-      }
-
       if (e.code === 'Escape') {
         e.preventDefault();
         if (runtime.disguiseActive) toggleFakeTyping();
@@ -2385,7 +3019,7 @@
       }
 
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        if (!isMobileViewport() && !runtime.disguiseActive && !runtime.paused) {
+        if (!isMobileViewport() && save.schoolMode && save.profInRoom && !runtime.disguiseActive && !runtime.paused) {
           runtime.glancingUp = true;
           document.body.classList.add('glancing-up');
           document.getElementById('glance-banner')?.classList.remove('hidden');
@@ -2395,11 +3029,10 @@
 
       if (e.code === 'KeyM') { toggleMute(); return; }
       if (e.code === 'KeyR' && runtime.started && !runtime.paused) {
-        if (runtime.mode === 'regular') startCurrentGameInstance();
+        if (runtime.mode === 'regular') startCurrentGameInstance(true);
         return;
       }
 
-      // Boot title start on Space
       if (!runtime.started && e.code === 'Space') {
         e.preventDefault();
         hideTitleScreen();
@@ -2407,25 +3040,30 @@
         return;
       }
 
-      if (runtime.paused) return;
+      if (runtime.paused || runtime.docket.gameOverScreen) return;
 
       // Vertical feed navigation in Regular mode
-      if (runtime.mode === 'regular' && !runtime.detentionActive) {
+      if (runtime.mode === 'regular') {
         if (e.code === 'ArrowDown') { e.preventDefault(); scrollToSlide(runtime.activeIndex + 1); return; }
         if (e.code === 'ArrowUp') { e.preventDefault(); scrollToSlide(runtime.activeIndex - 1); return; }
       }
 
-      // Game controls (respects Inverted A/D Chaos Debuff!)
-      const inv = runtime.activeDebuff === 'invert';
+      // Dismiss Pre-Game Controls Card cleanly on first game key
+      if (runtime.awaitingStart && ['Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+        dismissPreGameBanner();
+        return;
+      }
+
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
         e.preventDefault();
-        if (!inv) { if (!input.left) input.leftJustPressed = true; input.left = true; }
-        else { if (!input.right) input.rightJustPressed = true; input.right = true; }
+        if (!input.left) input.leftJustPressed = true;
+        input.left = true;
       }
       if (e.code === 'KeyD' || e.code === 'ArrowRight') {
         e.preventDefault();
-        if (!inv) { if (!input.right) input.rightJustPressed = true; input.right = true; }
-        else { if (!input.left) input.leftJustPressed = true; input.left = true; }
+        if (!input.right) input.rightJustPressed = true;
+        input.right = true;
       }
       if (e.code === 'KeyW') {
         e.preventDefault();
@@ -2440,7 +3078,7 @@
       if (e.code === 'Space') {
         e.preventDefault();
         if (runtime.gameOver && runtime.mode === 'regular') {
-          startCurrentGameInstance();
+          if (runtime.gameOverLock <= 0) startCurrentGameInstance(true);
           return;
         }
         if (!input.action) input.actionJustPressed = true;
@@ -2449,6 +3087,7 @@
     });
 
     window.addEventListener('keyup', (e) => {
+      heldKeyCodes.delete(e.code);
       lightKeycap(e.code, false);
 
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
@@ -2457,16 +3096,16 @@
         document.getElementById('glance-banner')?.classList.add('hidden');
       }
 
-      const inv = runtime.activeDebuff === 'invert';
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
-        if (!inv) input.left = false; else input.right = false;
-      }
-      if (e.code === 'KeyD' || e.code === 'ArrowRight') {
-        if (!inv) input.right = false; else input.left = false;
-      }
-      if (e.code === 'KeyW') input.up = false;
-      if (e.code === 'KeyS') input.down = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = false;
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = false;
       if (e.code === 'Space') input.action = false;
+    });
+
+    window.addEventListener('blur', () => {
+      heldKeyCodes.clear();
+      resetHeldInputs();
     });
 
     // Unified Pointer / Touch Controls for Per-Game Mobile Profiles
@@ -2480,11 +3119,16 @@
     function attachPointerSurface(el) {
       if (!el) return;
       el.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button, input, textarea, #arcade-title-screen, .detention-slip-popup')) return;
+        if (e.target.closest('button, input, textarea, select, #arcade-title-screen, #rd-gameover-overlay')) return;
         if (!runtime.started || runtime.paused || runtime.coldCallActive || runtime.detentionActive) return;
 
+        if (runtime.awaitingStart) {
+          dismissPreGameBanner();
+          return;
+        }
+
         if (runtime.gameOver && runtime.mode === 'regular') {
-          startCurrentGameInstance();
+          if (runtime.gameOverLock <= 0) startCurrentGameInstance(true);
           return;
         }
 
@@ -2500,15 +3144,9 @@
         horizLocked = false;
 
         const profile = (runtime.activeGame && runtime.activeGame.mobileControl) || 'tap-anywhere';
-        const inv = runtime.activeDebuff === 'invert';
-
         if (profile === 'tap-zones') {
-          const isLeft = nx < 0.5;
-          if ((isLeft && !inv) || (!isLeft && inv)) {
-            input.left = true; input.leftJustPressed = true;
-          } else {
-            input.right = true; input.rightJustPressed = true;
-          }
+          if (nx < 0.5) { input.left = true; input.leftJustPressed = true; }
+          else { input.right = true; input.rightJustPressed = true; }
           input.action = true; input.actionJustPressed = true;
         } else {
           input.action = true; input.actionJustPressed = true;
@@ -2525,12 +3163,11 @@
         if (profile === 'horiz-drag') {
           const dxTotal = Math.abs(e.clientX - touchStartX);
           const dyTotal = Math.abs(e.clientY - touchStartY);
-          // Horizontal drag dead-zone guard so vertical swipes still scroll TikTok feed!
           if (!horizLocked && dxTotal > 10 && dxTotal > dyTotal * 1.25) {
             horizLocked = true;
           }
           if (horizLocked) {
-            const delta = (e.clientX - lastDragX) * (runtime.activeDebuff === 'invert' ? -1 : 1);
+            const delta = e.clientX - lastDragX;
             input.dragDeltaX += delta;
             input.left = delta < -1;
             input.right = delta > 1;
@@ -2554,7 +3191,8 @@
     attachPointerSurface(disguiseSlot);
 
     window.addEventListener('resize', () => {
-      if (runtime.activeCanvas) syncCanvasSize(runtime.activeCanvas);
+      applyEnvironmentClasses();
+      syncCanvasSize(sharedGameCanvas);
     });
   }
 
@@ -2564,28 +3202,41 @@
   }
 
   /* ========================================================================
-     12. MAIN 60 FPS GAME LOOP
+     13. MAIN 60 FPS GAME LOOP (LIVE EVEN WHILE LOOKING UP!)
      ======================================================================== */
   function mainLoop(ts) {
     const dt = Math.min(0.05, (ts - runtime.lastTs) / 1000);
     runtime.lastTs = ts;
     runtime.frame++;
 
-    const frozen = !runtime.started || runtime.paused || runtime.glancingUp ||
+    // Note: runtime.glancingUp is NO LONGER in `frozen` — game stays live while looking up!
+    const frozen = !runtime.started || runtime.paused ||
       runtime.coldCallActive || runtime.detentionActive ||
       (runtime.disguiseActive && runtime.fakeTyping);
 
     tickSuspicion(dt);
 
-    if (!frozen && runtime.activeCanvas && runtime.activeInstance) {
-      const { w, h } = syncCanvasSize(runtime.activeCanvas);
-      const ctx = runtime.activeCanvas.getContext('2d');
+    if (runtime.gameOver && runtime.gameOverLock > 0) {
+      runtime.gameOverLock = Math.max(0, runtime.gameOverLock - dt);
+    }
+
+    if (!frozen && runtime.activeInstance) {
+      const { w, h } = syncCanvasSize(sharedGameCanvas);
+      const ctx = sharedGameCanvas.getContext('2d');
 
       if (runtime.docket.active) {
         tickDocket(dt);
       }
 
-      const canStepGame = !runtime.gameOver && (!runtime.docket.active || (!runtime.docket.inIntermission && runtime.docket.objectionHold <= 0 && runtime.docket.readyPause <= 0));
+      const docketRunning = !runtime.docket.active ||
+        (!runtime.docket.inIntermission &&
+         !runtime.docket.gameOverScreen &&
+         runtime.docket.introHold <= 0 &&
+         runtime.docket.objectionHold <= 0 &&
+         runtime.docket.readyPause <= 0);
+
+      const canStepGame = !runtime.gameOver && !runtime.awaitingStart && docketRunning;
+
       if (canStepGame && typeof runtime.activeInstance.update === 'function') {
         try { runtime.activeInstance.update(dt, input, w, h); } catch (e) {}
       }
@@ -2596,36 +3247,28 @@
         ctx.restore();
       }
 
-      // Chaos Debuff: Chalk Dust Cloud overlay drawn directly on canvas
-      if (runtime.activeDebuff === 'dust') {
-        ctx.fillStyle = 'rgba(241, 245, 249, 0.42)';
-        for (let i = 0; i < 9; i++) {
-          const cx = ((i * 83 + runtime.frame * 0.6) % (w + 60)) - 30;
-          const cy = ((i * 57) % (h - 40)) + 20;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Regular Mode Game Over Overlay Banner
+      // Longer Regular-Mode Game Over Screen with clean retry lock
       if (runtime.gameOver && runtime.mode === 'regular') {
-        ctx.fillStyle = 'rgba(8, 11, 18, 0.72)';
+        ctx.fillStyle = 'rgba(8, 11, 18, 0.80)';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#fbbf24';
-        ctx.font = 'bold 42px "Jersey 10", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('GAME OVER', w / 2, h / 2 - 22);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 48px "Jersey 10", monospace';
+        ctx.fillText('YOU LOSE!', w / 2, h / 2 - 28);
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 14px "Silkscreen", monospace';
-        ctx.fillText(`SCORE: ${runtime.score}`, w / 2, h / 2 + 12);
-        ctx.fillStyle = '#2dd4bf';
+        ctx.font = 'bold 15px "Silkscreen", monospace';
+        const pb = runtime.activeGame ? (save.highScores[runtime.activeGame.id] || 0) : 0;
+        ctx.fillText(`SCORE: ${runtime.score}  •  PB: ${pb}`, w / 2, h / 2 + 8);
+        ctx.fillStyle = runtime.gameOverLock > 0 ? '#94a3b8' : '#2dd4bf';
         ctx.font = '11px "Silkscreen", monospace';
-        ctx.fillText(isMobileViewport() ? 'TAP TO RETRY • SWIPE ↑ NEXT' : 'PRESS [SPACE] RETRY • [↓] NEXT GAME', w / 2, h / 2 + 42);
+        const promptTxt = runtime.gameOverLock > 0
+          ? 'HOLD ON...'
+          : (isMobileViewport() ? 'TAP TO RETRY • SWIPE ↑ NEXT' : 'PRESS [SPACE] RETRY • [↓] NEXT GAME');
+        ctx.fillText(promptTxt, w / 2, h / 2 + 44);
         ctx.textAlign = 'left';
       }
 
-      // Ready! resume beat after mid-rush Cold Call
+      // Ready! beat after surviving mid-rush Cold Call
       if (runtime.docket.active && runtime.docket.readyPause > 0) {
         ctx.fillStyle = 'rgba(8, 11, 18, 0.55)';
         ctx.fillRect(0, 0, w, h);
@@ -2642,7 +3285,7 @@
   }
 
   /* ========================================================================
-     13. UTILITIES & BOOTSTRAP
+     14. UTILITIES & BOOTSTRAP
      ======================================================================== */
   function toast(msg) {
     const stack = document.getElementById('toast-stack');
@@ -2669,14 +3312,13 @@
   }
 
   async function boot() {
-    // Register PWA Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     bindEvents();
+    applyEnvironmentClasses();
 
-    // Wire PixelStudio unlock checks & live 5-minute Chalkboard
     if (window.PixelStudio) {
       window.PixelStudio.setUnlockChecker(isUnlocked);
       window.PixelStudio.renderMarginDoodles(isUnlocked);
@@ -2690,44 +3332,46 @@
 
     updateRankUI();
 
-    // Load all committed pack-XX.js files from packs-manifest.js
     if (window.DeweyArcade) {
       await window.DeweyArcade.loadAllAvailablePacks();
-      if (!window.DeweyArcade.games.length) {
-        window.DeweyArcade.registerPack(createFallbackStarterPack());
-      }
     }
 
-    // Check for Challenge Link (?game=...&beat=...)
     const params = new URLSearchParams(window.location.search);
     const sharedGameId = params.get('game');
     const sharedBeat = params.get('beat');
     if (sharedGameId && sharedBeat) {
-      runtime.challengeTarget = parseInt(sharedBeat, 10) || 0;
-      toast(`CHALLENGE MODE: BEAT ${runtime.challengeTarget}!`);
+      toast(`CHALLENGE MODE: BEAT ${parseInt(sharedBeat, 10) || 0}!`);
     }
 
-    // Build initial TikTok feed
-    const initialPool = getEnabledGamesPool();
-    buildFeed(sharedGameId ? window.DeweyArcade.games : initialPool, sharedGameId);
+    // Build randomized TikTok-style feed (putting shared challenge game first if present)
+    const randomizedPool = shuffleArray(getEnabledGamesPool());
+    if (sharedGameId && window.DeweyArcade.gamesById.has(sharedGameId)) {
+      const target = window.DeweyArcade.gamesById.get(sharedGameId);
+      const rest = randomizedPool.filter((g) => g.id !== sharedGameId);
+      buildFeed([target, ...rest], sharedGameId);
+    } else {
+      buildFeed(randomizedPool);
+    }
 
-    // Check active 20-minute lockout persistence
-    if (!isMobileViewport() && save.lockoutUntil > Date.now()) {
+    // Restore persistent 20-minute lockout if still active on desktop
+    if (!isMobileViewport() && save.schoolMode && save.lockoutUntil > Date.now()) {
       hideTitleScreen();
-      openLockoutStage(null, false);
+      runtime.coldCallActive = true;
+      runtime.activeColdCall = { question: null, profName: getCustomProfName(), timeLeft: 0, stage: 'lockout' };
+      startLockoutTicker();
+      renderColdCallUI();
     }
 
-    // Daily "Are You in Class?" check-in (remembers your pick for today)
+    // Daily "Are You in Class?" check-in
     if (save.inClassDate !== todayStr()) {
       document.getElementById('inclass-modal')?.classList.remove('hidden');
     } else {
       configureAudioForClassStatus(save.inClassValue);
     }
 
-    // Update boot prompt text for mobile vs desktop
     const bootHint = document.getElementById('title-boot-hint');
     if (bootHint && isMobileViewport()) {
-      bootHint.textContent = 'TAP TO PLAY • SWIPE UP FOR NEXT GAME • 200 GAMES';
+      bootHint.textContent = 'TAP TO PLAY • SWIPE UP FOR RANDOM GAME • 200 GAMES';
     }
 
     runtime.lastTs = performance.now();
