@@ -83,12 +83,10 @@
             }
           },
           draw(ctx, w, h) {
-            // Nighttime tribal council fire pit
             ctx.fillStyle = '#18110c';
             ctx.fillRect(0, 0, w, h);
 
             const ropeY = 104;
-            // Bamboo frames + taut ropes
             [w * 0.34, w * 0.68].forEach((cx, idx) => {
               ctx.fillStyle = '#78350f';
               ctx.fillRect(cx - 48, ropeY - 12, 8, h - ropeY - 56);
@@ -96,11 +94,9 @@
               ctx.fillStyle = '#fef3c7';
               ctx.fillRect(cx - 44, ropeY, 88, 5);
 
-              // Coconut husk pile
               ctx.fillStyle = '#451a03';
               ctx.fillRect(cx - 32, h - 84, 64, 18);
 
-              // Flame height
               const f = idx === 0 ? flame : rivalFlame;
               const fh = (f / 100) * (h - 84 - ropeY);
               ctx.fillStyle = '#f97316';
@@ -131,40 +127,67 @@
     },
 
     /* ----------------------------------------------------------------------
-       2. IMMUNITY IDOL BALANCE
+       2. IMMUNITY IDOL BALANCE (UPGRADED CHALLENGE: WIND GUSTS + SLIDE PHYSICS)
        ---------------------------------------------------------------------- */
     {
       id: 'p06-idol-balance',
       title: 'IMMUNITY IDOL',
-      desc: 'Keep the golden immunity idol perched atop your swaying bamboo perch to win the necklace!',
+      desc: 'Counter shifting tropical wind gusts to keep the sliding gold idol perched atop your narrow bamboo beam!',
       command: 'HOLD THE IDOL!',
       mobileControl: 'tap-zones',
-      controlsHint: 'A/D OR HOLD LEFT/RIGHT TO BALANCE IDOL',
+      controlsHint: 'HOLD A / D (OR LEFT / RIGHT) TO COUNTER GUSTS & TILT',
       create(api) {
         let tilt = (api.rng() > 0.5 ? 1 : -1) * 0.16;
-        let vel = 0;
+        let vel = (api.rng() > 0.5 ? 1 : -1) * 0.25;
+        let idolPos = tilt * 40; // slides along -58..+58 px
+        let idolVel = 0;
+        let gustDir = api.rng() > 0.5 ? 1 : -1;
+        let gustStrength = 0.95;
+        let gustTimer = 0.75 + api.rng() * 0.45;
         let hold = 0;
+        let windPhase = 0;
         let dead = false;
-        const winSec = api.mode === 'turbo' ? 2.4 : 2.9;
+        const winSec = api.mode === 'turbo' ? 2.6 : 3.0;
 
         return {
           update(dt, inp) {
             if (dead) return;
             hold += dt;
-            const gust = Math.sin(hold * 3.7) * 0.55;
-            let push = 0;
-            if (inp.left) push -= 3.9;
-            if (inp.right) push += 3.9;
+            windPhase += dt * 16;
 
-            vel += (Math.sin(tilt) * 2.5 * api.speed + gust + push) * dt;
-            vel *= 0.93;
+            // Shifting island gusts force constant active counter-steering
+            gustTimer -= dt;
+            if (gustTimer <= 0) {
+              gustDir *= -1;
+              gustStrength = (1.15 + Math.min(0.85, hold * 0.14)) * (api.mode === 'turbo' ? 1.2 : 1.0);
+              gustTimer = Math.max(0.48, (0.95 - hold * 0.04) / api.speed);
+              api.sfx('blip');
+            }
+
+            let push = 0;
+            if (inp.left) push -= 5.2;
+            if (inp.right) push += 5.2;
+
+            // Combined destabilizing torque: beam angle + sliding idol weight + tropical gust
+            const gravTorque = Math.sin(tilt) * 4.1 * api.speed;
+            const weightTorque = (idolPos / 58) * 2.4;
+            const windTorque = gustDir * gustStrength * 0.95 * api.speed;
+
+            vel += (gravTorque + weightTorque + windTorque + push) * dt;
+            vel *= Math.pow(0.88, dt * 60);
             tilt += vel * dt;
 
-            api.addScore(Math.ceil(90 * dt));
-            if (Math.abs(tilt) > 0.85) {
+            // Physical gold idol slides toward the lower end of the plank
+            idolVel += (Math.sin(tilt) * 255 * api.speed + gustDir * gustStrength * 28) * dt;
+            idolVel *= Math.pow(0.91, dt * 60);
+            idolPos += idolVel * dt;
+
+            api.addScore(Math.ceil(115 * dt));
+
+            if (Math.abs(tilt) > 0.72 || Math.abs(idolPos) > 58) {
               dead = true;
               api.shake();
-              api.sfx('fail');
+              api.sfx('slam');
               api.lose();
               return;
             }
@@ -177,30 +200,66 @@
             ctx.fillStyle = '#0369a1';
             ctx.fillRect(0, h * 0.65, w, h * 0.35);
 
-            // Bamboo perch
+            // Visual wind streaks sweeping across the sky
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+            ctx.lineWidth = 2.5;
+            for (let i = 0; i < 6; i++) {
+              const rawX = ((windPhase * 22 * gustDir + i * 85) % (w + 80) + (w + 80)) % (w + 80) - 40;
+              const wy = 96 + i * 26;
+              ctx.beginPath();
+              ctx.moveTo(rawX, wy);
+              ctx.lineTo(rawX + gustDir * 38, wy);
+              ctx.stroke();
+            }
+
+            // Wind Direction Banner
+            const danger = Math.abs(idolPos) > 36 || Math.abs(tilt) > 0.45;
+            drawCenterText(
+              ctx,
+              gustDir > 0 ? 'GUST WIND →→' : '←← GUST WIND',
+              w / 2,
+              100,
+              'bold 12px "Silkscreen", monospace',
+              danger ? '#fca5a5' : '#bae6fd'
+            );
+
+            // Bamboo perch pole
             const cx = w / 2;
             const py = h - 78;
             ctx.fillStyle = '#854d0e';
             ctx.fillRect(cx - 10, py - 42, 20, 56);
 
-            // Swaying horizontal plank + golden totem
+            // Swaying horizontal plank + sliding golden totem
             ctx.save();
             ctx.translate(cx, py - 42);
             ctx.rotate(tilt);
+
+            // Plank with red danger edge markers
             ctx.fillStyle = '#ca8a04';
-            ctx.fillRect(-70, -6, 140, 12);
+            ctx.fillRect(-68, -6, 136, 12);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-68, -6, 12, 12);
+            ctx.fillRect(56, -6, 12, 12);
 
             // Sliding gold immunity idol
-            const ix = tilt * 62;
+            const ix = clamp(idolPos, -64, 64);
             ctx.fillStyle = '#facc15';
-            ctx.fillRect(ix - 16, -54, 32, 48);
+            ctx.fillRect(ix - 15, -54, 30, 48);
+            ctx.strokeStyle = danger ? '#ef4444' : '#78350f';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(ix - 15, -54, 30, 48);
             ctx.fillStyle = '#78350f';
-            ctx.fillRect(ix - 10, -44, 6, 6);
-            ctx.fillRect(ix + 4, -44, 6, 6);
+            ctx.fillRect(ix - 9, -44, 6, 6);
+            ctx.fillRect(ix + 3, -44, 6, 6);
             ctx.fillRect(ix - 8, -28, 16, 5);
             ctx.restore();
 
-            drawGoalBadge(ctx, w, api.isDocket ? `ENDURE ${hold.toFixed(1)}/${winSec.toFixed(1)}s` : 'DON’T DROP THE IDOL!', '#facc15');
+            drawGoalBadge(
+              ctx,
+              w,
+              api.isDocket ? `ENDURE ${hold.toFixed(1)}/${winSec.toFixed(1)}s` : (danger ? 'SLIPPING! COUNTER!' : 'COUNTER THE GUSTS!'),
+              danger ? '#ef4444' : '#facc15'
+            );
           }
         };
       }
@@ -267,7 +326,6 @@
             ctx.fillStyle = '#1c120a';
             ctx.fillRect(0, 0, w, h);
 
-            // Whisper instruction banner
             ctx.fillStyle = '#451a03';
             ctx.fillRect(w * 0.14, 86, w * 0.72, 54);
             ctx.strokeStyle = '#f59e0b';
@@ -276,7 +334,6 @@
             drawCenterText(ctx, 'ALLIANCE TARGET:', w / 2, 104, 'bold 9px "Silkscreen", monospace', '#fbbf24');
             drawCenterText(ctx, target, w / 2, 130, 'bold 28px "Jersey 10", monospace', '#ffffff');
 
-            // Two parchment ballots
             const bw = Math.min(138, w * 0.4);
             const by = h * 0.56;
             ctx.fillStyle = '#fef3c7';
@@ -323,7 +380,6 @@
             }
             if (inp.actionJustPressed || inp.pointerJustDown) {
               const d = dials[cur];
-              // Target star sits around 0.50
               const dist = Math.abs(d.y - 0.5);
               if (dist <= (api.mode === 'turbo' ? 0.16 : 0.21)) {
                 d.y = 0.5;
@@ -353,7 +409,6 @@
             ctx.fillStyle = '#1e1610';
             ctx.fillRect(0, 0, w, h);
 
-            // Wooden puzzle frame
             const fw = Math.min(260, w - 40);
             const fx = (w - fw) / 2;
             const fy = 104;
@@ -361,7 +416,6 @@
             ctx.fillStyle = '#451a03';
             ctx.fillRect(fx, fy, fw, fh);
 
-            // Gold center lock line
             ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
             ctx.fillRect(fx, fy + fh / 2 - 20, fw, 40);
             ctx.strokeStyle = '#facc15';
@@ -374,7 +428,6 @@
               ctx.fillStyle = d.locked ? '#14532d' : (idx === cur ? '#292524' : '#1c1917');
               ctx.fillRect(fx + idx * colW + 8, fy + 8, colW - 16, fh - 16);
 
-              // Moving star marker
               const sy = fy + 16 + d.y * (fh - 32);
               drawCenterText(ctx, '★', cx, sy + 9, 'bold 30px "Jersey 10", monospace', d.locked ? '#4ade80' : '#facc15');
             });
@@ -397,7 +450,7 @@
       controlsHint: 'WATCH THE GLEAM • PRESS A / SPACE / D (OR TAP TREE)',
       create(api) {
         const goal = api.mode === 'turbo' ? 2 : 1;
-        let idolTree = Math.floor(api.rng() * 3); // 0, 1, 2
+        let idolTree = Math.floor(api.rng() * 3);
         let gleamT = 0.72 / Math.max(0.85, api.speed * 0.8);
         let found = 0;
         let dead = false;
@@ -408,7 +461,7 @@
         }
 
         return {
-          update(dt, inp, w) {
+          update(dt, inp) {
             if (dead) return;
             if (gleamT > 0) {
               gleamT -= dt;
@@ -445,17 +498,13 @@
             const keys = ['[A]', '[SPACE]', '[D]'];
             for (let i = 0; i < 3; i++) {
               const cx = i * colW + colW / 2;
-              // Palm trunk
               ctx.fillStyle = '#78350f';
               ctx.fillRect(cx - 22, 118, 44, h - 180);
-              // Foliage canopy
               ctx.fillStyle = '#15803d';
               ctx.beginPath(); ctx.arc(cx, 116, 42, 0, Math.PI * 2); ctx.fill();
-              // Dark tree hollow
               ctx.fillStyle = '#0c0a09';
               ctx.beginPath(); ctx.arc(cx, h * 0.56, 16, 0, Math.PI * 2); ctx.fill();
 
-              // Brief golden idol gleam!
               if (gleamT > 0 && i === idolTree) {
                 ctx.fillStyle = '#facc15';
                 ctx.beginPath(); ctx.arc(cx, h * 0.56, 12, 0, Math.PI * 2); ctx.fill();
@@ -483,7 +532,7 @@
       controlsHint: 'HOLD SPACE / SCREEN TO GRIP • RELEASE DURING WATER BLAST',
       create(api) {
         let grip = 70;
-        let spray = 'calm'; // 'calm' | 'warn' | 'blast'
+        let spray = 'calm';
         let sprayT = 1.0;
         let survived = 0;
         let dead = false;
@@ -529,14 +578,12 @@
             ctx.fillStyle = '#1e1b4b';
             ctx.fillRect(0, 0, w, h);
 
-            // Slanted Big Brother backyard wall
             ctx.fillStyle = spray === 'blast' ? '#0284c7' : '#312e81';
             ctx.fillRect(w * 0.16, 86, w * 0.68, h - 166);
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 3;
             ctx.strokeRect(w * 0.16, 86, w * 0.68, h - 166);
 
-            // Water jets during blast
             if (spray === 'blast') {
               ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
               for (let i = 0; i < 6; i++) {
@@ -544,10 +591,8 @@
               }
             }
 
-            // Houseguest clinging to ledge
             api.drawAvatar(ctx, w / 2, h - 98, 1.85, spray === 'blast' ? 'squint' : 'calm');
 
-            // Grip bar
             ctx.fillStyle = '#0f172a';
             ctx.fillRect(w * 0.2, h - 70, w * 0.6, 14);
             ctx.fillStyle = grip < 30 ? '#ef4444' : '#22c55e';
@@ -618,12 +663,10 @@
             ctx.fillStyle = '#0f172a';
             ctx.fillRect(0, 0, w, h);
 
-            // Gold POV Winner Slot at top
             ctx.fillStyle = '#ca8a04';
             ctx.fillRect(w * 0.34, 78, w * 0.32, 26);
             drawCenterText(ctx, 'VETO SLOT', w / 2, 95, 'bold 10px "Silkscreen", monospace', '#0f172a');
 
-            // Moving bumpers with glowing gaps
             bumpers.forEach((b) => {
               const y = b.y * h;
               const gapLeft = (b.gapX - 0.13) * w;
@@ -633,7 +676,6 @@
               ctx.fillRect(gapRight, y - 7, Math.max(0, w - gapRight), 14);
             });
 
-            // Rolling silver Veto ball
             ctx.fillStyle = '#e2e8f0';
             ctx.beginPath(); ctx.arc(bx * w, by * h, 11, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -700,7 +742,6 @@
             ctx.fillStyle = '#0c1322';
             ctx.fillRect(0, 0, w, h);
 
-            // Falling rain bursts
             drops.forEach((d) => {
               ctx.fillStyle = '#38bdf8';
               ctx.fillRect(d.x * w - 5, d.y - 12, 10, 22);
@@ -708,7 +749,6 @@
               ctx.fillRect(d.x * w - 2, d.y - 8, 4, 10);
             });
 
-            // Tribal Torch
             const cx = tx * w;
             const fy = h - 108;
             ctx.fillStyle = '#78350f';
@@ -782,7 +822,6 @@
             drawCenterText(ctx, `TARGET: ${target - tol} TO ${target}`, w / 2, 110, 'bold 26px "Jersey 10", monospace', '#4ade80');
             drawCenterText(ctx, '(DON’T GO OVER!)', w / 2, 130, 'bold 10px "Silkscreen", monospace', '#fca5a5');
 
-            // Giant LED Counter
             ctx.fillStyle = '#090d16';
             ctx.fillRect(w / 2 - 76, 146, 152, 82);
             ctx.strokeStyle = '#eab308';
@@ -793,7 +832,6 @@
             const inRange = num >= target - tol && num <= target;
             drawCenterText(ctx, String(num), w / 2, 206, 'bold 58px "Jersey 10", monospace', inRange ? '#4ade80' : '#ffffff');
 
-            // Horizontal progress strip
             const bx = w * 0.14;
             const bw = w * 0.72;
             const by = h - 86;
@@ -872,7 +910,6 @@
             ctx.fillStyle = '#0f291e';
             ctx.fillRect(0, 0, w, h);
 
-            // Wooden chop stump
             const cx = w / 2;
             const by = h - 98;
             ctx.fillStyle = '#78350f';
