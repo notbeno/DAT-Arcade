@@ -95,17 +95,14 @@
             const cy = h * 0.54;
             const c = cards[idx];
 
-            // Radiant aura behind Gold Ace
             if (c.ace) {
               ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
               ctx.beginPath(); ctx.arc(cx, cy, 88, 0, Math.PI * 2); ctx.fill();
             }
 
-            // Stacked deck shadow
             ctx.fillStyle = '#451a03';
             ctx.fillRect(cx - 46, cy - 58 + 10, 92, 128);
 
-            // Top card flipping up
             const lift = popT > 0 ? 22 : 0;
             ctx.fillStyle = c.col;
             ctx.fillRect(cx - 46, cy - 64 - lift, 92, 128);
@@ -189,7 +186,6 @@
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(0, fieldY, w, h - fieldY);
 
-            // Purple Face-Down Trap Zone
             const zx = w * 0.56;
             const zw = w * 0.24;
             ctx.fillStyle = sprungT > 0 ? 'rgba(217, 70, 239, 0.55)' : 'rgba(168, 85, 247, 0.25)';
@@ -198,7 +194,6 @@
             ctx.lineWidth = 3;
             ctx.strokeRect(zx, fieldY - 72, zw, 72);
 
-            // Face-down (or flipped!) Trap Card
             const cardY = sprungT > 0 ? fieldY - 56 : fieldY + 8;
             ctx.fillStyle = sprungT > 0 ? '#c026d3' : '#78350f';
             ctx.fillRect(zx + zw / 2 - 22, cardY, 44, 54);
@@ -206,7 +201,6 @@
             ctx.strokeRect(zx + zw / 2 - 22, cardY, 44, 54);
             drawCenterText(ctx, sprungT > 0 ? 'TRAP' : 'SET', zx + zw / 2, cardY + 32, 'bold 10px "Silkscreen", monospace', '#ffffff');
 
-            // Charging Red Monster
             const ex = mx * w;
             ctx.fillStyle = sprungT > 0 ? '#64748b' : '#ef4444';
             ctx.fillRect(ex - 20, fieldY - 54, 40, 50);
@@ -235,7 +229,7 @@
       mobileControl: 'tap-anywhere',
       controlsHint: 'MASH SPACE / TAP (OR DRAG RIGHT) TO TEAR OPEN PACK',
       create(api) {
-        let tear = 0; // 0..100
+        let tear = 0;
         let revealT = 0;
         let dead = false;
 
@@ -276,7 +270,6 @@
             const cx = w / 2;
             const cy = h * 0.56;
 
-            // Holographic Card sliding out!
             if (revealT > 0) {
               const rise = (0.85 - revealT) * 70;
               const grad = ctx.createLinearGradient(cx - 46, cy - 86 - rise, cx + 46, cy + 40 - rise);
@@ -292,7 +285,6 @@
               drawCenterText(ctx, '1ST ED.', cx, cy - 4 - rise, 'bold 11px "Silkscreen", monospace', '#0f172a');
             }
 
-            // Foil Booster Pack wrapper
             ctx.fillStyle = '#1d4ed8';
             ctx.fillRect(cx - 56, cy - 52, 112, 124);
             ctx.strokeStyle = '#93c5fd';
@@ -301,12 +293,10 @@
             drawCenterText(ctx, 'BOOSTER', cx, cy + 4, 'bold 24px "Jersey 10", monospace', '#facc15');
             drawCenterText(ctx, '10 CARDS', cx, cy + 26, 'bold 10px "Silkscreen", monospace', '#ffffff');
 
-            // Top crimp tear strip peeling right
             const tearPx = (tear / 100) * 112;
             ctx.fillStyle = '#eab308';
             ctx.fillRect(cx - 56 + tearPx, cy - 66, Math.max(0, 112 - tearPx), 14);
 
-            // Tear progress bar
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(w * 0.2, h - 66, w * 0.6, 12);
             ctx.fillStyle = '#facc15';
@@ -384,7 +374,6 @@
               ctx.strokeRect(i * lw + 6, 76, lw - 12, h - 140);
             }
 
-            // Incoming Fireball Attacks
             attacks.forEach((a) => {
               const ax = a.lane * lw + lw / 2;
               ctx.fillStyle = '#ef4444';
@@ -393,7 +382,6 @@
               ctx.beginPath(); ctx.arc(ax, a.y, 7, 0, Math.PI * 2); ctx.fill();
             });
 
-            // Blue DEF-Position Shield Card
             const sx = lane * lw + lw / 2;
             const sy = h - 94;
             ctx.fillStyle = '#2563eb';
@@ -435,7 +423,6 @@
           const a = Math.floor(api.rng() * 3);
           const b = (a + 1 + Math.floor(api.rng() * 2)) % 3;
           recipe = [a, b];
-          // Shuffle hand order
           hand = [0, 1, 2];
           for (let i = 2; i > 0; i--) {
             const j = Math.floor(api.rng() * (i + 1));
@@ -479,13 +466,11 @@
             ctx.fillStyle = '#1b0f2e';
             ctx.fillRect(0, 0, w, h);
 
-            // Swirling Polymerization Portal at top
             const cy = 132;
             ctx.strokeStyle = '#c084fc';
             ctx.lineWidth = 3;
             ctx.beginPath(); ctx.arc(w / 2, cy, 40, 0, Math.PI * 2); ctx.stroke();
 
-            // Recipe boxes
             [0, 1].forEach((idx) => {
               const rx = w / 2 + (idx === 0 ? -74 : 74);
               const t = types[recipe[idx]];
@@ -499,7 +484,6 @@
             });
             drawCenterText(ctx, '+', w / 2, cy + 10, 'bold 30px "Jersey 10", monospace', '#facc15');
 
-            // 3 Hand Cards along bottom
             const cw = (w - 44) / 3;
             const keys = ['[A]', '[SPACE]', '[D]'];
             hand.forEach((typeIdx, i) => {
@@ -533,9 +517,9 @@
       controlsHint: 'A = FIRE • SPACE = WATER • D = GRASS (OR TAP CARD)',
       create(api) {
         const elems = [
-          { name: 'FIRE', col: '#ef4444', beats: 2 },   // beats GRASS
-          { name: 'WATER', col: '#38bdf8', beats: 0 },  // beats FIRE
-          { name: 'GRASS', col: '#22c55e', beats: 1 }   // beats WATER
+          { name: 'FIRE', col: '#ef4444', beats: 2 },
+          { name: 'WATER', col: '#38bdf8', beats: 0 },
+          { name: 'GRASS', col: '#22c55e', beats: 1 }
         ];
         const goal = api.mode === 'turbo' ? 3 : 2;
         let enemy = Math.floor(api.rng() * 3);
@@ -581,7 +565,6 @@
             ctx.fillStyle = '#0f172a';
             ctx.fillRect(0, 0, w, h);
 
-            // Enemy active card
             const foe = elems[enemy];
             ctx.fillStyle = foe.col;
             ctx.fillRect(w / 2 - 54, 86, 108, 92);
@@ -591,7 +574,6 @@
             drawCenterText(ctx, 'ENEMY', w / 2, 106, 'bold 10px "Silkscreen", monospace', '#0f172a');
             drawCenterText(ctx, foe.name, w / 2, 148, 'bold 34px "Jersey 10", monospace', '#ffffff');
 
-            // 3 Counter Energy Cards
             const cw = (w - 44) / 3;
             const keys = ['[A]', '[SPACE]', '[D]'];
             elems.forEach((el, i) => {
@@ -613,54 +595,88 @@
     },
 
     /* ----------------------------------------------------------------------
-       7. MANA TAP RUSH
+       7. MANA TAP RUSH (FIXED: DYNAMIC RIGHT-EDGE SPAWN + RING CUE)
        ---------------------------------------------------------------------- */
     {
       id: 'p09-mana-tap',
       title: 'MANA TAP RUSH',
-      desc: 'Tap glowing blue Mana Crystals as they scroll into the casting ring—skip red Burn curses!',
+      desc: 'Tap glowing blue Mana Crystals as they scroll into the casting ring—let red Burn curses pass right by!',
       command: 'TAP MANA!',
       mobileControl: 'tap-anywhere',
       controlsHint: 'SPACE / TAP WHEN BLUE MANA CROSSES CENTER RING',
       create(api) {
         const goal = api.mode === 'turbo' ? 3 : 2;
-        let orbs = [{ x: 260, good: true }];
-        let spawnT = 0.45;
+        let orbs = [];
+        let inited = false;
+        let spawnT = 0;
         let tapped = 0;
+        let ringFlash = 0;
+        let popups = [];
         let dead = false;
 
+        function ensureInit(w) {
+          if (inited) return;
+          inited = true;
+          // Spawn first blue mana orb cleanly off the right edge for fair reaction time
+          orbs.push({ x: w + 32, good: true });
+          spawnT = 0.85 / api.speed;
+        }
+
         return {
-          update(dt, inp, w) {
+          update(dt, inp, w, h) {
+            ensureInit(w);
             if (dead) return;
+            ringFlash = Math.max(0, ringFlash - dt * 4);
+
+            for (let i = popups.length - 1; i >= 0; i--) {
+              popups[i].y -= 36 * dt;
+              popups[i].life -= dt;
+              if (popups[i].life <= 0) popups.splice(i, 1);
+            }
+
             spawnT -= dt;
             if (spawnT <= 0) {
-              spawnT = 0.62 / api.speed;
+              spawnT = (0.82 / api.speed);
               const good = api.isDocket && tapped === 0 ? true : api.rng() < 0.7;
-              orbs.push({ x: w + 24, good });
+              orbs.push({ x: w + 30, good });
             }
 
             const cx = w / 2;
+            const speed = 215 * api.speed;
             for (let i = orbs.length - 1; i >= 0; i--) {
-              orbs[i].x -= 225 * api.speed * dt;
+              orbs[i].x -= speed * dt;
               if (orbs[i].x < -30) {
                 if (orbs[i].good && !api.isDocket) {
-                  dead = true; api.sfx('fail'); api.lose(); return;
+                  dead = true; api.shake(); api.sfx('fail'); api.lose(); return;
                 }
+                if (!orbs[i].good) api.addScore(25);
                 orbs.splice(i, 1);
               }
             }
 
             if (inp.actionJustPressed || inp.pointerJustDown) {
-              let hitIdx = -1;
+              let bestIdx = -1;
+              let bestDist = Infinity;
               for (let i = 0; i < orbs.length; i++) {
-                if (Math.abs(orbs[i].x - cx) < 42) { hitIdx = i; break; }
+                const d = Math.abs(orbs[i].x - cx);
+                if (d < bestDist) { bestDist = d; bestIdx = i; }
               }
-              if (hitIdx >= 0 && orbs[hitIdx].good) {
-                tapped++;
-                orbs.splice(hitIdx, 1);
-                api.addScore(100);
-                api.sfx('score');
-                if (api.isDocket && tapped >= goal) api.win();
+
+              if (bestIdx >= 0 && bestDist <= 46) {
+                if (orbs[bestIdx].good) {
+                  tapped++;
+                  ringFlash = 1;
+                  orbs.splice(bestIdx, 1);
+                  popups.push({ x: cx, y: h * 0.44, txt: '+MANA!', life: 0.5 });
+                  api.addScore(110);
+                  api.sfx('score');
+                  if (api.isDocket && tapped >= goal) api.win();
+                } else {
+                  dead = true;
+                  api.shake();
+                  api.sfx('fail');
+                  api.lose();
+                }
               } else {
                 dead = true;
                 api.shake();
@@ -670,25 +686,44 @@
             }
           },
           draw(ctx, w, h) {
+            ensureInit(w);
             ctx.fillStyle = '#0c1624';
             ctx.fillRect(0, 0, w, h);
 
+            const cx = w / 2;
             const cy = h * 0.52;
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(0, cy - 28, w, 56);
 
+            // Detect if a blue orb is currently inside the casting sweet spot
+            const blueReady = orbs.some((o) => o.good && Math.abs(o.x - cx) <= 46);
+
             // Casting ring
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(w / 2, cy, 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = ringFlash > 0 ? 'rgba(74, 222, 128, 0.32)' : (blueReady ? 'rgba(56, 189, 248, 0.24)' : 'transparent');
+            ctx.beginPath(); ctx.arc(cx, cy, 36, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = ringFlash > 0 ? '#4ade80' : (blueReady ? '#fef08a' : '#38bdf8');
+            ctx.lineWidth = blueReady ? 5 : 4;
+            ctx.beginPath(); ctx.arc(cx, cy, 36, 0, Math.PI * 2); ctx.stroke();
 
             orbs.forEach((o) => {
               ctx.fillStyle = o.good ? '#38bdf8' : '#ef4444';
               ctx.beginPath(); ctx.arc(o.x, cy, 18, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 2;
+              ctx.stroke();
               drawCenterText(ctx, o.good ? '◆' : 'X', o.x, cy + 7, 'bold 18px monospace', '#ffffff');
             });
 
-            drawGoalBadge(ctx, w, api.isDocket ? `MANA ${tapped}/${goal}` : 'TAP BLUE MANA ONLY!', '#38bdf8');
+            popups.forEach((p) => {
+              drawCenterText(ctx, p.txt, p.x, p.y, 'bold 20px "Jersey 10", monospace', '#4ade80');
+            });
+
+            drawGoalBadge(
+              ctx,
+              w,
+              api.isDocket ? `MANA ${tapped}/${goal}` : (blueReady ? 'TAP NOW!!' : 'TAP BLUE MANA IN RING!'),
+              blueReady ? '#fef08a' : '#38bdf8'
+            );
           }
         };
       }
@@ -705,8 +740,8 @@
       mobileControl: 'tap-anywhere',
       controlsHint: 'WATCH SWAPS • PRESS A / SPACE / D (OR TAP SLEEVE)',
       create(api) {
-        let phase = 'peek'; // 'peek' | 'swap' | 'pick' | 'dead'
-        let slots = [0, 1, 2]; // index 0 = Gold Holo
+        let phase = 'peek';
+        let slots = [0, 1, 2];
         let timer = 0.65;
         let swapsLeft = api.mode === 'turbo' ? 4 : 3;
         let swapPair = null;
@@ -773,7 +808,7 @@
             }
           },
           draw(ctx, w, h) {
-            ctx.fillStyle = '#0f2620'; // Felt playmat
+            ctx.fillStyle = '#0f2620';
             ctx.fillRect(0, 0, w, h);
 
             const colW = w / 3;
@@ -826,7 +861,7 @@
       mobileControl: 'tap-zones',
       controlsHint: '1) A / LEFT • 2) D / RIGHT • 3) SPACE / TAP TO SUMMON!',
       create(api) {
-        let step = 0; // 0 = tribute left, 1 = tribute right, 2 = slam boss
+        let step = 0;
         let summonedT = 0;
         let dead = false;
 
@@ -863,7 +898,6 @@
             ctx.fillRect(0, 0, w, h);
 
             if (summonedT > 0) {
-              // Massive 3000 ATK Dragon Card Slam!
               ctx.fillStyle = '#38bdf8';
               ctx.fillRect(w / 2 - 58, 92, 116, 152);
               ctx.strokeStyle = '#facc15';
@@ -873,7 +907,6 @@
               drawCenterText(ctx, 'ATK 3000', w / 2, 186, 'bold 26px "Jersey 10", monospace', '#ffffff');
               drawCenterText(ctx, 'SUMMONED!!', w / 2, 224, 'bold 12px "Silkscreen", monospace', '#fef08a');
             } else {
-              // Two Tribute Tokens
               const y = h * 0.52;
               const lDone = step >= 1;
               const rDone = step >= 2;
@@ -954,7 +987,6 @@
             const sx = w / 2;
             const sy = h * 0.54;
 
-            // Crystal PSA Slab outline + red top header
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 4;
             ctx.strokeRect(sx - 56, sy - 86, 112, 168);
@@ -962,7 +994,6 @@
             ctx.fillRect(sx - 52, sy - 82, 104, 26);
             drawCenterText(ctx, slabbedT > 0 ? 'GEM MT 10' : 'GRADE SLAB', sx, sy - 64, 'bold 11px "Silkscreen", monospace', '#ffffff');
 
-            // Sliding Holo Card
             const cardX = cx * w;
             ctx.fillStyle = '#facc15';
             ctx.fillRect(cardX - 44, sy - 48, 88, 122);
