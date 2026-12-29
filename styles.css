@@ -1,6 +1,6 @@
 /* ==========================================================================
-   DEWEY'S ALT-TAB ARCADE — LECTURE HALL DESK, LEGAL NOTEPAD, ROCKET DOCKET
-   & PURE MOBILE 100dvh TIKTOK SCROLLER
+   DEWEY'S ALT-TAB ARCADE — LECTURE HALL CAMERA PAN, LARGER LAPTOP,
+   FULL 5-ROW QWERTY KEYBOARD, LEAN-IN ZOOM, ROULETTE WHEEL & MOBILE 100dvh
    ========================================================================== */
 
 :root {
@@ -57,7 +57,7 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  z-index: 90;
+  z-index: 95;
 }
 
 .inclass-card {
@@ -105,7 +105,7 @@ html, body {
 }
 
 /* ==========================================================================
-   APP SHELL — DESKTOP FIRST-PERSON LECTURE HALL LAYOUT
+   APP SHELL — DESKTOP LECTURE HALL WITH TRUE UNSTRETCHED CAMERA PAN
    ========================================================================== */
 #app-shell {
   width: 100vw;
@@ -116,47 +116,133 @@ html, body {
   overflow: hidden;
 }
 
-/* Shift-Hold Quick Glance Up camera tilt */
-body.glancing-up #lecture-hall { height: 62dvh; }
-body.glancing-up #desk-surface { transform: translateY(22%); opacity: 0.72; }
-
-/* Front-Row Exile Zoom (Detention Roulette Penalty) */
-body.front-row-exile #lecture-hall {
-  height: 44dvh;
-  box-shadow: inset 0 0 36px rgba(239, 68, 68, 0.45);
-}
-
 #lecture-hall {
   position: relative;
   width: 100%;
-  height: 35dvh;
-  min-height: 185px;
-  background: linear-gradient(180deg, #2a1c13 0%, #3d281b 70%, #24170f 100%);
+  height: 29dvh;
+  min-height: 165px;
+  background: #1e130c;
   border-bottom: 4px solid #160e09;
   overflow: hidden;
   flex-shrink: 0;
-  transition: height 0.22s ease;
+  transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Fixed-height tall viewport inside #lecture-hall so panning NEVER stretches pixels! */
+#hall-camera-viewport {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 58dvh;
+  min-height: 360px;
+  transform: translateY(-19dvh);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #hall-canvas {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: cover;
+  object-position: center bottom;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+/* Holding Shift pans the camera cleanly UP to the windows, board & professor */
+body.glancing-up #lecture-hall { height: 58dvh; }
+body.glancing-up #hall-camera-viewport { transform: translateY(0); }
+body.glancing-up #desk-surface { transform: translateY(12%); }
+
+/* Professor Gone OR School Mode OFF: Lean into the Laptop! */
+body.prof-gone #lecture-hall,
+body.school-mode-off #lecture-hall {
+  height: 0 !important;
+  min-height: 0 !important;
+  border-bottom: none;
+}
+
+body.prof-gone #desk-notepad-wrap,
+body.school-mode-off #desk-notepad-wrap {
+  display: none;
+}
+
+body.prof-gone #desk-surface,
+body.school-mode-off #desk-surface {
+  padding-top: 46px;
+  align-items: center;
+  background: radial-gradient(circle at 50% 45%, #231811 0%, #0e0a08 100%);
+}
+
+body.prof-gone #laptop-unit,
+body.school-mode-off #laptop-unit {
+  width: min(820px, 80vw);
+}
+
+body.prof-gone #laptop-lid,
+body.school-mode-off #laptop-lid {
+  height: clamp(440px, 68dvh, 640px);
+}
+
+/* Top-Left Classroom Quick Toggle Bar */
+#hall-quick-controls {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  z-index: 8;
+}
+
+.hall-ctrl-btn {
+  background: rgba(15, 19, 27, 0.88);
+  border: 1.5px solid #64748b;
+  color: #f8fafc;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  padding: 5px 8px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.hall-ctrl-btn:hover { border-color: var(--teal); background: #1e293b; }
+.hall-ctrl-btn.active { border-color: var(--gold); color: var(--gold); }
+
+#lean-in-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(12, 16, 23, 0.9);
+  border: 1.5px solid #334155;
+  padding: 5px 10px;
+  z-index: 20;
+  white-space: nowrap;
+}
+
+#lean-in-label {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--teal);
+  margin-right: 4px;
 }
 
 /* Slim Top-Right Suspicion Gauge */
 #suspicion-hud {
   position: absolute;
-  top: 12px;
-  right: 16px;
+  top: 10px;
+  right: 14px;
   width: 228px;
   background: rgba(15, 19, 27, 0.88);
   border: 2px solid #475569;
   box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.65);
   padding: 7px 10px;
-  z-index: 5;
+  z-index: 8;
 }
 
 .hud-top-row, .hud-sub-row {
@@ -216,9 +302,9 @@ body.suspicion-danger #suspicion-hud {
 
 #hall-status-pill {
   position: absolute;
-  top: 12px;
-  left: 16px;
-  background: rgba(127, 29, 29, 0.92);
+  top: 44px;
+  left: 14px;
+  background: rgba(6, 78, 59, 0.92);
   border: 2px solid var(--gold);
   color: var(--gold);
   font-family: var(--font-pixel);
@@ -236,12 +322,13 @@ body.suspicion-danger #suspicion-hud {
   border: 2px solid var(--teal);
   color: var(--teal);
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 9px;
   padding: 5px 12px;
+  z-index: 8;
 }
 
 /* ==========================================================================
-   FOREGROUND WOODEN DESK — LAPTOP + YELLOW NOTEPAD
+   FOREGROUND WOODEN DESK — LARGER LAPTOP + FULL KEYBOARD + YELLOW NOTEPAD
    ========================================================================== */
 #desk-surface {
   flex: 1;
@@ -249,42 +336,50 @@ body.suspicion-danger #suspicion-hud {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 34px;
-  padding: 10px 24px 10px;
+  gap: 28px;
+  padding: 6px 20px 8px;
   background:
     repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 14px),
     linear-gradient(180deg, #4b311e 0%, var(--wood-desk) 16%, #4a2f1d 100%);
   box-shadow: inset 0 8px 20px rgba(0, 0, 0, 0.5);
-  transition: transform 0.22s ease, opacity 0.22s ease;
+  transition: transform 0.25s ease, padding 0.25s ease;
+}
+
+body.theme-night #desk-surface {
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 14px),
+    linear-gradient(180deg, #271912 0%, #342117 18%, #22140d 100%);
 }
 
 #laptop-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(560px, 56vw);
+  width: min(670px, 64vw);
   max-height: 100%;
   position: relative;
   z-index: 3;
+  transition: width 0.28s ease;
 }
 
 #laptop-lid {
   width: 100%;
-  height: clamp(330px, 48dvh, 480px);
+  height: clamp(360px, 49dvh, 520px);
   background: var(--laptop-bezel);
   border: 3px solid #334155;
   border-bottom: 2px solid #0f172a;
   border-radius: 10px 10px 2px 2px;
-  padding: 12px 12px 10px;
+  padding: 11px 11px 9px;
   position: relative;
-  box-shadow: 0 -6px 26px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.58);
   display: flex;
   flex-direction: column;
+  transition: height 0.28s ease;
 }
 
 body.mode-turbo-docket #laptop-lid {
   border-color: var(--crimson);
-  box-shadow: 0 0 26px rgba(239, 68, 68, 0.42);
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.45);
 }
 
 .laptop-camera-dot {
@@ -326,7 +421,7 @@ body.mode-turbo-docket #laptop-lid {
   inset: 0;
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 0, 0, 0.12) 0px, rgba(0, 0, 0, 0.12) 1px,
+    rgba(0, 0, 0, 0.1) 0px, rgba(0, 0, 0, 0.1) 1px,
     transparent 1px, transparent 3px
   );
   pointer-events: none;
@@ -343,7 +438,7 @@ body.mode-turbo-docket #laptop-lid {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
+  padding: 7px 12px;
   background: linear-gradient(180deg, rgba(6, 9, 15, 0.88) 0%, rgba(6, 9, 15, 0) 100%);
   z-index: 15;
   pointer-events: none;
@@ -361,7 +456,7 @@ body.mode-turbo-docket #laptop-lid {
 
 #hud-score, #hud-hiscore {
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 28px;
   color: #ffffff;
   text-shadow: 2px 2px 0 #000;
 }
@@ -373,7 +468,7 @@ body.mode-turbo-docket #laptop-lid {
   text-align: center;
 }
 
-#hud-pack-badge, #rd-mode-pill {
+#rd-mode-pill {
   font-family: var(--font-pixel);
   font-size: 8px;
   color: var(--teal);
@@ -384,9 +479,10 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
 
 #hud-game-title {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 24px;
   color: #f8fafc;
   text-shadow: 2px 2px 0 #000;
+  margin-top: 2px;
 }
 
 .rd-meta-line {
@@ -402,36 +498,62 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
 #rd-lives { display: flex; gap: 4px; }
 
 .hall-pass-ticket {
-  width: 15px;
-  height: 10px;
+  width: 16px;
+  height: 11px;
   background: var(--teal);
   border: 1px solid #042f2e;
   box-shadow: 1px 1px 0 #000;
 }
 .hall-pass-ticket.lost { background: #334155; opacity: 0.35; }
 
-/* Chaos Debuff Overlay (Chalk Dust / Detention Slips) */
-#chaos-debuff-layer {
+/* Clear Pre-Game Controls Card (Regular Mode) */
+#pregame-controls-banner {
   position: absolute;
   inset: 0;
-  z-index: 17;
+  background: rgba(8, 12, 20, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  z-index: 18;
   pointer-events: none;
 }
 
-.detention-slip-popup {
-  position: absolute;
-  background: #fef08a;
-  color: #1c1917;
-  border: 2px solid #991b1b;
-  font-family: var(--font-pixel);
-  font-size: 9px;
-  padding: 6px 8px;
-  cursor: pointer;
-  pointer-events: auto;
-  box-shadow: 3px 3px 0 #000;
+.pg-ctrl-title {
+  font-family: var(--font-display);
+  font-size: 46px;
+  line-height: 0.92;
+  color: #ffffff;
+  text-shadow: 3px 3px 0 #000;
+  margin-bottom: 10px;
 }
 
-/* Rocket Docket Giant 2-Word Imperative Stamp */
+.pg-ctrl-keys {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: #042f2e;
+  background: var(--teal);
+  border: 2px solid #ffffff;
+  padding: 7px 14px;
+  box-shadow: 3px 3px 0 #000;
+  margin-bottom: 10px;
+}
+
+.pg-ctrl-sub {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: var(--gold);
+  animation: pulseBlink 0.9s infinite alternate;
+}
+
+@keyframes pulseBlink {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+/* Rocket Docket WarioWare-Style 2-Word Command Intro */
 #rd-banner-overlay {
   position: absolute;
   inset: 0;
@@ -439,10 +561,11 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 11, 18, 0.54);
-  z-index: 18;
+  background: rgba(6, 10, 18, 0.82);
+  padding: 16px;
+  z-index: 20;
   pointer-events: none;
-  animation: stampPop 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  animation: stampPop 0.24s cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
 @keyframes stampPop {
@@ -456,17 +579,27 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
   color: var(--teal);
   background: #0f172a;
   border: 2px solid var(--teal);
-  padding: 3px 10px;
-  margin-bottom: 6px;
+  padding: 4px 12px;
+  margin-bottom: 10px;
 }
 
 #rd-banner-text {
   font-family: var(--font-display);
-  font-size: 62px;
-  line-height: 0.9;
+  font-size: 72px;
+  line-height: 0.88;
   color: var(--gold);
   text-align: center;
-  text-shadow: 4px 4px 0 #991b1b, -2px -2px 0 #000;
+  text-shadow: 5px 5px 0 #991b1b, -2px -2px 0 #000;
+  margin-bottom: 12px;
+}
+
+#rd-banner-ctrl {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid var(--gold);
+  padding: 5px 12px;
 }
 
 /* Zero-Second "OBJECTION!" Comic Burst */
@@ -476,19 +609,19 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(153, 27, 27, 0.32);
+  background: rgba(153, 27, 27, 0.36);
   z-index: 22;
   pointer-events: none;
 }
 
 .objection-spike {
   font-family: var(--font-display);
-  font-size: 64px;
+  font-size: 68px;
   line-height: 1;
   color: #ffffff;
   background: #dc2626;
   border: 4px solid #fef08a;
-  padding: 8px 22px;
+  padding: 8px 24px;
   transform: rotate(-4deg);
   text-shadow: 4px 4px 0 #000;
   box-shadow: 0 0 0 5px #000, 8px 8px 0 rgba(0, 0, 0, 0.65);
@@ -514,6 +647,37 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
   image-rendering: pixelated;
 }
 
+/* Giant Unmistakable Life-Lost Notification Banner */
+#rd-life-lost-alert {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88%;
+  background: #b91c1c;
+  border: 4px solid #fef08a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+  padding: 8px 12px;
+  text-align: center;
+  animation: stampPop 0.22s ease-out;
+  z-index: 23;
+}
+
+.life-lost-big {
+  font-family: var(--font-display);
+  font-size: 46px;
+  line-height: 0.92;
+  color: #ffffff;
+  text-shadow: 3px 3px 0 #000;
+}
+
+.life-lost-sub {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: #fef08a;
+  margin-top: 3px;
+}
+
 .rd-intermission-copy {
   position: absolute;
   bottom: 18px;
@@ -526,9 +690,9 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
 .rd-inter-stamp {
   display: inline-block;
   font-family: var(--font-display);
-  font-size: 46px;
+  font-size: 48px;
   line-height: 0.95;
-  padding: 4px 16px;
+  padding: 4px 18px;
   border: 3px solid #000;
   background: var(--gold);
   color: #1c1917;
@@ -549,13 +713,85 @@ body.mode-turbo-docket #rd-mode-pill { color: #f87171; }
   text-shadow: 2px 2px 0 #000;
 }
 
+/* Rocket Docket / Turbo Docket Dedicated Lose Screen */
+#rd-gameover-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 6, 10, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 24;
+}
+
+.rd-go-card {
+  width: min(440px, 94%);
+  background: #141923;
+  border: 3px solid var(--crimson);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
+  padding: 18px;
+  text-align: center;
+}
+
+.rd-go-kicker {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: #f87171;
+}
+
+.rd-go-title {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 0.92;
+  color: #fef08a;
+  text-shadow: 3px 3px 0 #991b1b;
+  margin: 6px 0 12px;
+}
+
+.rd-go-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.rd-go-stat {
+  background: #0c1017;
+  border: 1.5px solid #334155;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rd-go-stat span {
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  color: #94a3b8;
+}
+
+.rd-go-stat strong {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--teal);
+}
+
+.rd-go-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
 /* BOTTOM-ANCHORED "CHALK-LINE SLAM" TIMER */
 #rd-bottom-timer {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 46px;
+  height: 48px;
   background: linear-gradient(180deg, rgba(12, 16, 23, 0.86) 0%, #0b1a12 100%);
   border-top: 2px solid #57534e;
   z-index: 19;
@@ -648,12 +884,12 @@ body.mode-turbo-docket #rd-bottom-timer {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 4px 10px;
-  background: linear-gradient(0deg, rgba(6, 9, 15, 0.9) 0%, transparent 100%);
+  padding: 5px 10px;
+  background: linear-gradient(0deg, rgba(6, 9, 15, 0.92) 0%, transparent 100%);
   text-align: center;
   font-family: var(--font-pixel);
-  font-size: 8px;
-  color: #94a3b8;
+  font-size: 8.5px;
+  color: #cbd5e1;
   z-index: 15;
   pointer-events: none;
 }
@@ -668,7 +904,7 @@ body.mode-turbo-docket #screen-bottom-bar {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 35%, rgba(45, 212, 191, 0.16), transparent 62%),
+    radial-gradient(circle at 50% 35%, rgba(45, 212, 191, 0.18), transparent 62%),
     linear-gradient(180deg, #0b1120 0%, #090d16 100%);
   display: flex;
   align-items: center;
@@ -677,7 +913,7 @@ body.mode-turbo-docket #screen-bottom-bar {
   z-index: 25;
 }
 
-.title-marquee { text-align: center; max-width: 400px; width: 100%; }
+.title-marquee { text-align: center; max-width: 440px; width: 100%; }
 
 .title-kicker {
   font-family: var(--font-pixel);
@@ -689,7 +925,7 @@ body.mode-turbo-docket #screen-bottom-bar {
 
 .title-marquee h1 {
   font-family: var(--font-display);
-  font-size: 52px;
+  font-size: 56px;
   line-height: 0.9;
   margin: 0 0 16px;
   color: #ffffff;
@@ -705,9 +941,11 @@ body.mode-turbo-docket #screen-bottom-bar {
 
 .arcade-btn {
   font-family: var(--font-pixel);
-  font-size: 11px;
+  font-size: 10.5px;
   padding: 10px 14px;
   border: 2px solid #020617;
+  background: #334155;
+  color: #f8fafc;
   cursor: pointer;
   box-shadow: 0 4px 0 #020617;
   transition: transform 0.08s ease, box-shadow 0.08s ease;
@@ -744,43 +982,68 @@ body.mode-turbo-docket #screen-bottom-bar {
   margin: 0;
 }
 
-/* LAPTOP KEYBOARD DECK */
+/* ==========================================================================
+   FULL 5-ROW QWERTY LAPTOP KEYBOARD DECK
+   ========================================================================== */
 #laptop-keyboard {
   width: 106%;
-  background: linear-gradient(180deg, #222834 0%, #171c25 100%);
+  background: linear-gradient(180deg, #222834 0%, #151a22 100%);
   border: 2px solid #334155;
   border-top: 3px solid #0f172a;
-  border-radius: 3px 3px 12px 12px;
-  padding: 8px 14px 10px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
-  transform: perspective(700px) rotateX(16deg);
+  border-radius: 3px 3px 14px 14px;
+  padding: 6px 12px 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
+  transform: perspective(760px) rotateX(15deg);
   transform-origin: top center;
 }
 
-.kb-row { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; }
+.kb-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 3px;
+}
 
 .keycap {
-  height: 22px;
-  min-width: 28px;
-  padding: 0 5px;
+  height: 19px;
+  flex: 1;
+  max-width: 36px;
+  padding: 0 3px;
   background: var(--laptop-key);
   border: 1px solid #475569;
-  border-bottom: 3px solid #0f172a;
+  border-bottom: 2.5px solid #0f172a;
   border-radius: 3px;
   color: #94a3b8;
   font-family: var(--font-pixel);
-  font-size: 8px;
+  font-size: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  transition: transform 0.06s ease, background 0.08s ease;
+  gap: 2px;
+  transition: transform 0.05s ease, background 0.07s ease;
 }
 
-.keycap small { font-size: 6px; color: var(--teal); }
-.keycap.wide { min-width: 56px; }
+.keycap small { font-size: 5.5px; color: var(--teal); }
+.keycap.wide-sm { flex: 1.45; max-width: 52px; }
+.keycap.wide-md { flex: 1.75; max-width: 64px; }
+.keycap.wide-lg { flex: 2.25; max-width: 82px; }
 .keycap.hot { background: var(--laptop-key-hot); color: #f8fafc; }
-.keycap.spacebar { width: 220px; }
+.keycap.spacebar { flex: 5.5; max-width: 220px; }
+
+.kb-arrow-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  max-width: 36px;
+}
+
+.keycap.mini {
+  height: 9px;
+  font-size: 5.5px;
+  border-bottom-width: 1.5px;
+}
 
 .keycap.pressed {
   transform: translateY(2px);
@@ -791,12 +1054,12 @@ body.mode-turbo-docket #screen-bottom-bar {
 .keycap.pressed small { color: #042f2e; }
 
 .kb-trackpad {
-  width: 108px;
-  height: 16px;
+  width: 132px;
+  height: 18px;
   margin: 4px auto 0;
   background: #141923;
   border: 1px solid #334155;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 /* ==========================================================================
@@ -834,7 +1097,7 @@ body.mode-turbo-docket #screen-bottom-bar {
 
 #desk-notepad {
   position: relative;
-  width: 178px;
+  width: 174px;
   height: 222px;
   background: var(--paper-yellow);
   border: 2px solid #9a873d;
@@ -931,8 +1194,8 @@ body.mode-turbo-docket #screen-bottom-bar {
 
 #notepad-zoom-book {
   position: relative;
-  width: min(880px, 94vw);
-  height: min(640px, 88dvh);
+  width: min(920px, 95vw);
+  height: min(660px, 90dvh);
   display: flex;
   flex-direction: column;
   animation: padZoomIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1039,14 +1302,14 @@ body.mode-turbo-docket #screen-bottom-bar {
 
 .pad-xp-meta { display: flex; justify-content: space-between; font-family: var(--font-pixel); font-size: 8px; }
 
-#notepad-page-content { min-height: 360px; padding-bottom: 72px; }
+#notepad-page-content { min-height: 380px; padding-bottom: 72px; }
 
 /* Ink-Styled Notepad Controls */
 .ink-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 
 .ink-box {
   border: 2px solid var(--ink-black);
-  background: rgba(255, 252, 232, 0.62);
+  background: rgba(255, 252, 232, 0.68);
   padding: 12px;
 }
 
@@ -1058,12 +1321,12 @@ body.mode-turbo-docket #screen-bottom-bar {
   padding-bottom: 3px;
 }
 
-.ink-input {
+.ink-input, .ink-select {
   width: 100%;
   font-family: var(--font-hand);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.85);
   border: 2px solid var(--ink-black);
   color: var(--ink-black);
   padding: 4px 8px;
@@ -1082,6 +1345,29 @@ body.mode-turbo-docket #screen-bottom-bar {
 .ink-btn:hover { background: #fde68a; }
 .ink-btn:active { transform: translate(2px, 2px); box-shadow: none; }
 .ink-btn.active { background: var(--ink-black); color: #fef08a; }
+
+/* 6-Color Swatch Pills for Character Creator */
+.color-swatch-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin: 2px 0 4px 60px;
+}
+
+.color-dot-btn {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #1c1917;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.08s ease;
+}
+.color-dot-btn:hover { transform: scale(1.12); }
+.color-dot-btn.active {
+  outline: 2.5px solid #0284c7;
+  outline-offset: 1px;
+  transform: scale(1.14);
+}
 
 .sticky-close-note {
   position: sticky;
@@ -1104,10 +1390,11 @@ body.mode-turbo-docket #screen-bottom-bar {
 }
 
 /* ==========================================================================
-   GAME SELECT BROWSER (BY PACK / ALL GAMES / THUMBNAIL CARDS)
+   GAME SELECT BROWSER (PACK DROPDOWN + ORDERED PACKS + THUMBNAIL CARDS)
    ========================================================================== */
-.gs-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-.gs-search { flex: 1; min-width: 170px; }
+.gs-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.gs-search { flex: 1; min-width: 150px; }
+.gs-pack-select { width: auto; min-width: 210px; max-width: 280px; font-family: var(--font-pixel); font-size: 9px; padding: 6px 8px; }
 .gs-pack-section { margin-bottom: 14px; }
 
 .gs-pack-head {
@@ -1149,16 +1436,24 @@ body.mode-turbo-docket #screen-bottom-bar {
   background: #fffbeb;
 }
 
-.gs-thumb-wrap {
+.gs-thumb-wrap, .shop-thumb-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 3;
   background: #0c1017;
   border: 2px solid var(--ink-black);
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.gs-thumb-canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.shop-thumb-wrap {
+  background: #fef9c3;
+  aspect-ratio: 16 / 9;
+}
+
+.gs-thumb-canvas, .shop-thumb-canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
 .gs-thumb-badge {
   position: absolute;
@@ -1188,9 +1483,37 @@ body.mode-turbo-docket #screen-bottom-bar {
 .gs-card-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
 
 /* ==========================================================================
-   COLD CALL MODAL, DOUBLE-OR-NOTHING & 20-MINUTE LOCKOUT
+   YUCK! RIVAL JERSEY CONFIRMATION MODAL
    ========================================================================== */
-#coldcall-modal, #detention-modal {
+#yuck-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 6, 6, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 92;
+}
+
+.yuck-card {
+  width: min(420px, 92vw);
+  background: #141923;
+  border: 4px solid #facc15;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8);
+  padding: 22px;
+  text-align: center;
+}
+
+.yuck-kicker { font-family: var(--font-pixel); font-size: 9px; color: #ef4444; }
+.yuck-card h2 { font-family: var(--font-display); font-size: 40px; margin: 8px 0; color: #facc15; line-height: 0.95; }
+.yuck-card p { font-size: 14px; color: #e2e8f0; margin: 0 0 16px; line-height: 1.4; }
+#btn-yuck-confirm { font-size: 14px; padding: 12px 28px; }
+
+/* ==========================================================================
+   COLD CALL MODAL & LAPTOP RECOVERY ROULETTE WHEEL
+   ========================================================================== */
+#coldcall-modal {
   position: fixed;
   inset: 0;
   background: rgba(15, 6, 6, 0.88);
@@ -1201,29 +1524,47 @@ body.mode-turbo-docket #screen-bottom-bar {
   z-index: 80;
 }
 
+#detention-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 8, 18, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 82;
+}
+
 .coldcall-card, .detention-card {
-  width: min(620px, 95vw);
+  width: min(630px, 95vw);
   background: #141923;
   border: 3px solid var(--crimson);
-  box-shadow: 0 0 36px rgba(239, 68, 68, 0.45);
+  box-shadow: 0 0 38px rgba(239, 68, 68, 0.45);
   padding: 20px;
   color: #f8fafc;
+}
+
+.detention-card {
+  border-color: var(--gold);
+  box-shadow: 0 0 38px rgba(251, 191, 36, 0.35);
+  text-align: center;
 }
 
 .coldcall-header { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
 
 .coldcall-prof-portrait {
-  width: 82px;
-  height: 82px;
-  border: 2px solid var(--crimson);
-  background: #1e293b;
+  width: 96px;
+  height: 96px;
+  border: 3px solid var(--crimson);
+  background: #450a0a;
   flex-shrink: 0;
 }
 .coldcall-prof-portrait canvas { width: 100%; height: 100%; image-rendering: pixelated; }
 
 .coldcall-head-text { flex: 1; }
 .coldcall-kicker, .detention-kicker { font-family: var(--font-pixel); font-size: 9px; color: #f87171; }
-#cc-prof-heading, #det-title { font-family: var(--font-display); font-size: 32px; margin: 2px 0 6px; line-height: 1; }
+.detention-kicker { color: var(--gold); }
+#cc-prof-heading, #det-title { font-family: var(--font-display); font-size: 34px; margin: 2px 0 6px; line-height: 1; }
 
 .cc-timer-track { width: 100%; height: 9px; background: #0f172a; border: 1px solid #475569; }
 #cc-timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ef4444, #fbbf24); }
@@ -1250,8 +1591,6 @@ body.mode-turbo-docket #screen-bottom-bar {
   cursor: pointer;
 }
 .cc-choice-btn:hover { border-color: var(--teal); background: #263449; }
-.cc-choice-btn.correct { border-color: #22c55e; background: #14532d; }
-.cc-choice-btn.wrong { border-color: var(--crimson); background: #7f1d1d; }
 
 .cc-feedback { margin-top: 12px; padding: 10px; font-size: 13px; border: 1px solid #475569; background: #0f172a; }
 
@@ -1288,42 +1627,40 @@ body.mode-turbo-docket #screen-bottom-bar {
 .cc-lockout-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 10px; }
 .cc-notes-hint { font-family: var(--font-pixel); font-size: 9px; color: var(--amber); }
 
-/* DETENTION ROULETTE */
-.det-wheel-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 14px;
+/* CIRCULAR SPINNING ROULETTE WHEEL */
+.det-wheel-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 6px auto 12px;
 }
 
-.det-wheel-strip span {
-  flex: 1;
-  min-width: 105px;
-  text-align: center;
-  font-family: var(--font-pixel);
-  font-size: 8px;
-  padding: 7px 5px;
-  background: #0f172a;
-  border: 2px solid #334155;
-  color: #94a3b8;
+.det-wheel-pointer {
+  font-size: 24px;
+  line-height: 0.7;
+  color: #ef4444;
+  text-shadow: 0 2px 0 #fef08a;
+  margin-bottom: -4px;
+  z-index: 2;
 }
 
-.det-wheel-strip span.lit {
-  background: var(--amber);
-  color: #451a03;
-  border-color: #fef08a;
+#det-wheel-canvas {
+  width: 260px;
+  height: 260px;
+  display: block;
 }
 
 .det-stage-wrap {
   border: 2px solid #475569;
   background: #0c1017;
-  margin-bottom: 10px;
+  margin: 8px 0 10px;
 }
 
 #det-canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
-.det-prompt { font-family: var(--font-pixel); font-size: 9px; color: var(--gold); text-align: center; padding: 6px; }
-.det-desc { font-size: 13.5px; color: #cbd5e1; margin: 0 0 12px; }
-.det-actions { display: flex; justify-content: center; }
+.det-prompt { font-family: var(--font-pixel); font-size: 9px; color: var(--gold); text-align: center; padding: 7px; }
+.det-desc { font-size: 13.5px; color: #cbd5e1; margin: 0 0 12px; line-height: 1.4; }
+.det-actions { display: flex; justify-content: center; gap: 10px; }
 
 /* TOAST STACK */
 #toast-stack {
@@ -1333,7 +1670,7 @@ body.mode-turbo-docket #screen-bottom-bar {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  z-index: 95;
+  z-index: 100;
   pointer-events: none;
 }
 
@@ -1349,13 +1686,14 @@ body.mode-turbo-docket #screen-bottom-bar {
 
 /* ==========================================================================
    MOBILE MODE (< 860px): PURE EDGE-TO-EDGE 100dvh TIKTOK ARCADE SCROLLER
-   Removes lecture hall, laptop, desk notepad & all professor features cleanly
    ========================================================================== */
 @media (max-width: 860px) {
   #inclass-desc-desktop { display: none; }
   #inclass-desc-mobile { display: block; }
 
   #lecture-hall,
+  #hall-quick-controls,
+  #lean-in-bar,
   #laptop-keyboard,
   #desk-notepad-wrap,
   #disguise-shell,
@@ -1364,17 +1702,16 @@ body.mode-turbo-docket #screen-bottom-bar {
     display: none !important;
   }
 
-  #desk-surface { padding: 0; background: #000; align-items: stretch; }
-  #laptop-unit { width: 100vw; height: 100dvh; max-height: none; }
-  #laptop-lid { height: 100dvh; border: none; border-radius: 0; padding: 0; }
+  #desk-surface { padding: 0 !important; background: #000 !important; align-items: stretch !important; }
+  #laptop-unit { width: 100vw !important; height: 100dvh !important; max-height: none !important; }
+  #laptop-lid { height: 100dvh !important; border: none !important; border-radius: 0 !important; padding: 0 !important; }
   .laptop-camera-dot { display: none; }
   #laptop-screen { border: none; }
 
   #game-hud { padding-top: calc(8px + env(safe-area-inset-top)); }
 
-  /* Keep bottom Chalk-Line Slam timer cleanly above iPhone home indicator */
   #rd-bottom-timer {
-    height: calc(48px + env(safe-area-inset-bottom));
+    height: calc(50px + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
   }
 
@@ -1403,4 +1740,5 @@ body.mode-turbo-docket #screen-bottom-bar {
   .notepad-paper { padding: 14px 14px 16px 20px; background: var(--paper-yellow); }
   #notepad-margin-doodles { display: none; }
   .ink-grid-2 { grid-template-columns: 1fr; }
+  .color-swatch-row { margin-left: 0; }
 }
