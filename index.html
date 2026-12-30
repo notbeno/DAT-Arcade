@@ -19,9 +19,6 @@
 </head>
 <body class="mode-regular theme-day">
 
-  <!-- =====================================================================
-       DAILY "ARE YOU IN CLASS?" BOOT PROMPT (Desktop + Mobile)
-       ===================================================================== -->
   <div id="inclass-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Classroom Status Check">
     <div class="inclass-card">
       <div class="inclass-kicker">DAILY CHECK-IN • SAVED FOR TODAY</div>
@@ -41,25 +38,19 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       MAIN APPLICATION STAGE
-       ===================================================================== -->
   <div id="app-shell">
 
-    <!-- DESKTOP LECTURE HALL STAGE (TRUE UNSTRETCHED CAMERA PAN) -->
     <section id="lecture-hall" aria-label="Law School Lecture Hall">
       <div id="hall-camera-viewport">
         <canvas id="hall-canvas" width="960" height="540"></canvas>
       </div>
 
-      <!-- Top-Left Classroom Quick Toggles (Day/Night, Prof In/Out, School Mode) -->
       <div id="hall-quick-controls" aria-label="Classroom Environment Controls">
         <button id="btn-toggle-daynight" class="hall-ctrl-btn" type="button" title="Switch Classroom Day / Night">☀ DAY</button>
         <button id="btn-toggle-prof" class="hall-ctrl-btn" type="button" title="Toggle Professor in Classroom">PROF: IN</button>
         <button id="btn-toggle-school" class="hall-ctrl-btn" type="button" title="Toggle School Mode On / Off">SCHOOL: ON</button>
       </div>
 
-      <!-- Slim Top-Right Suspicion HUD -->
       <div id="suspicion-hud">
         <div class="hud-top-row">
           <span id="hud-prof-name">PROF. STERLING</span>
@@ -74,19 +65,15 @@
         </div>
       </div>
 
-      <!-- Active Bonus Status Pill (e.g., 2x XP Double-or-Nothing) -->
       <div id="hall-status-pill" class="hidden"></div>
 
-      <!-- Quick Glance Up Banner (Active while holding Shift — Game Keeps Running!) -->
       <div id="glance-banner" class="hidden">
         <span>LOOKING UP &amp; NODDING — COOLING SUSPICION (GAME STILL LIVE!)</span>
       </div>
     </section>
 
-    <!-- FOREGROUND WOODEN DESK (DESKTOP) / FULLSCREEN VIEWPORT (MOBILE) -->
     <main id="desk-surface">
 
-      <!-- Floating Lean-In Return Bar (Shown when Professor is Gone or School Mode is OFF) -->
       <div id="lean-in-bar" class="hidden">
         <span id="lean-in-label">PROFESSOR STEPPED OUT — LEANED IN</span>
         <button id="btn-lean-prof-back" class="hall-ctrl-btn" type="button">BRING PROF BACK</button>
@@ -94,22 +81,18 @@
         <button id="btn-lean-open-pad" class="hall-ctrl-btn" type="button">☰ NOTEPAD MENU</button>
       </div>
 
-      <!-- LAPTOP UNIT (LARGER DESKTOP FRAME + FULL QWERTY KEYBOARD) -->
       <div id="laptop-unit">
         <div id="laptop-lid">
           <div class="laptop-camera-dot" aria-hidden="true"></div>
 
-          <!-- PRIMARY GAME SCREEN -->
           <div id="laptop-screen">
 
-            <!-- Minimal In-Game Top HUD (Pack Names Removed from Game Screen!) -->
             <header id="game-hud">
               <div class="hud-score-block">
                 <span class="hud-mini-label">SCORE</span>
                 <span id="hud-score">0</span>
               </div>
 
-              <!-- Rocket Docket / Turbo Docket Top Center (Stage + 3 Hall Passes) -->
               <div id="rd-hud-center" class="hidden">
                 <span id="rd-mode-pill">ROCKET DOCKET</span>
                 <div class="rd-meta-line">
@@ -118,7 +101,6 @@
                 </div>
               </div>
 
-              <!-- Regular Mode Center Title (Game Title Only — No Pack Badge) -->
               <div id="reg-hud-center">
                 <span id="hud-game-title">STACK DROP</span>
               </div>
@@ -129,29 +111,24 @@
               </div>
             </header>
 
-            <!-- Clear Pre-Game Controls Card (Regular Mode & New Game Switch) -->
             <div id="pregame-controls-banner" class="hidden" aria-live="polite">
               <div id="pg-ctrl-title" class="pg-ctrl-title">STACK DROP</div>
               <div id="pg-ctrl-keys" class="pg-ctrl-keys">SPACE / TAP TO DROP SLAB</div>
               <div id="pg-ctrl-sub" class="pg-ctrl-sub">PRESS ANY GAME KEY OR TAP TO PLAY</div>
             </div>
 
-            <!-- Rocket Docket WarioWare-Style 2-Word Command Intro (Holds Game & Timer Until Done) -->
             <div id="rd-banner-overlay" class="hidden" aria-live="polite">
               <div id="rd-banner-sub">DOCKET #01</div>
               <div id="rd-banner-text">STACK IT!</div>
               <div id="rd-banner-ctrl">SPACE / TAP TO DROP SLAB</div>
             </div>
 
-            <!-- Zero-Second "OBJECTION!" Comic Burst Overlay -->
             <div id="rd-objection-burst" class="hidden" aria-live="assertive">
               <div class="objection-spike">OBJECTION!</div>
             </div>
 
-            <!-- WarioWare-Style Animated Case-Folder Intermission Overlay -->
             <div id="rd-intermission" class="hidden" aria-live="polite">
               <canvas id="rd-intermission-canvas" width="520" height="380"></canvas>
-              <!-- Giant Life-Lost Alert Banner -->
               <div id="rd-life-lost-alert" class="hidden">
                 <div class="life-lost-big">-1 HALL PASS LOST!</div>
                 <div id="rd-life-lost-rem" class="life-lost-sub">2 HALL PASSES REMAINING</div>
@@ -162,7 +139,6 @@
               </div>
             </div>
 
-            <!-- Dedicated Rocket Docket / Turbo Docket Lose Screen -->
             <div id="rd-gameover-overlay" class="hidden" aria-live="polite">
               <div class="rd-go-card">
                 <div id="rd-go-kicker" class="rd-go-kicker">ROCKET DOCKET • CASE DISMISSED</div>
@@ -181,10 +157,8 @@
               </div>
             </div>
 
-            <!-- TikTok-Style Vertical Snap Feed Container -->
             <div id="arcade-feed" tabindex="0" aria-label="Mini-Game Vertical Feed"></div>
 
-            <!-- Translucent Right-Edge Action Rail -->
             <aside id="screen-action-rail" aria-label="Game Quick Actions">
               <button id="btn-action-fav" class="rail-btn" type="button" title="Favorite Game">
                 <span class="rail-icon">♥</span>
@@ -208,20 +182,17 @@
               </button>
             </aside>
 
-            <!-- BOTTOM-ANCHORED "CHALK-LINE SLAM" TIMER (Rocket Docket / Turbo Docket) -->
             <div id="rd-bottom-timer" class="hidden" aria-label="Rocket Docket Timer">
               <canvas id="rd-timer-canvas" width="560" height="48"></canvas>
             </div>
 
-            <!-- Subtle Bottom Controls Strip (Auto-hides during Rocket Docket) -->
             <div id="screen-bottom-bar">
               <span id="hud-control-hint">A/D MOVE • W/SPACE ACTION • ↑/↓ NEXT GAME</span>
             </div>
 
-            <!-- Video-Game-First Boot Title Screen -->
             <div id="arcade-title-screen">
               <div class="title-marquee">
-                <div class="title-kicker">BACK-ROW EDITION • 200 GAMES</div>
+                <div class="title-kicker">BACK-ROW EDITION • 200 GAMES + 20 BOSSES</div>
                 <h1>DEWEY’S<br />ALT-TAB ARCADE</h1>
                 <div class="title-mode-pills">
                   <button id="btn-boot-regular" class="arcade-btn primary" type="button">PLAY ARCADE</button>
@@ -239,9 +210,7 @@
           </div>
         </div>
 
-        <!-- FULL 5-ROW QWERTY LAPTOP KEYBOARD DECK WITH LIVE REACTIVE KEYCAPS -->
         <div id="laptop-keyboard" aria-hidden="true">
-          <!-- Row 1: Number Row -->
           <div class="kb-row">
             <span class="keycap" data-key="Backquote">`</span>
             <span class="keycap" data-key="Digit1">1</span>
@@ -258,7 +227,6 @@
             <span class="keycap" data-key="Equal">=</span>
             <span class="keycap wide-sm" data-key="Backspace">DEL</span>
           </div>
-          <!-- Row 2: QWERTY -->
           <div class="kb-row">
             <span class="keycap wide-sm hot" data-key="Tab">TAB<small>DOC</small></span>
             <span class="keycap" data-key="KeyQ">Q</span>
@@ -275,7 +243,6 @@
             <span class="keycap" data-key="BracketRight">]</span>
             <span class="keycap" data-key="Backslash">\</span>
           </div>
-          <!-- Row 3: ASDF -->
           <div class="kb-row">
             <span class="keycap wide-md" data-key="Escape">ESC<small>PAD</small></span>
             <span class="keycap hot" data-key="KeyA">A</span>
@@ -291,7 +258,6 @@
             <span class="keycap" data-key="Quote">'</span>
             <span class="keycap wide-md" data-key="Enter">ENTER</span>
           </div>
-          <!-- Row 4: ZXCV -->
           <div class="kb-row">
             <span class="keycap wide-lg hot" data-key="ShiftLeft">SHIFT<small>LOOK</small></span>
             <span class="keycap" data-key="KeyZ">Z</span>
@@ -306,7 +272,6 @@
             <span class="keycap" data-key="Slash">/</span>
             <span class="keycap wide-lg" data-key="ShiftRight">SHIFT</span>
           </div>
-          <!-- Row 5: Bottom Row + Arrow Cluster -->
           <div class="kb-row">
             <span class="keycap wide-sm" data-key="ControlLeft">CTRL</span>
             <span class="keycap" data-key="AltLeft">OPT</span>
@@ -324,7 +289,6 @@
         </div>
       </div>
 
-      <!-- DESK YELLOW LEGAL NOTEPAD + 0.7 INK PEN (DESKTOP MENU LAUNCHER) -->
       <aside id="desk-notepad-wrap" aria-label="Desk Legal Notepad Game Menu">
         <div class="desk-ink-pen" title="0.7 Black Ink Pen" aria-hidden="true"></div>
 
@@ -341,7 +305,6 @@
             <div id="desk-pad-mini-doodle" class="notepad-mini-doodle" aria-hidden="true"></div>
           </div>
 
-          <!-- Colored Clickable Index Tabs -->
           <div class="desk-pad-tabs">
             <button class="pad-tab tab-cyan" type="button" data-open-pad="avatars">AVATARS</button>
             <button class="pad-tab tab-green" type="button" data-open-pad="stats">STATS</button>
@@ -355,14 +318,10 @@
     </main>
   </div>
 
-  <!-- =====================================================================
-       CLOSE-UP YELLOW SPIRAL LEGAL NOTEPAD PAUSE / OPTIONS MENU
-       ===================================================================== -->
   <div id="notepad-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Legal Notepad Menu">
     <div id="notepad-zoom-book">
       <div class="notepad-spiral-top" aria-hidden="true"></div>
 
-      <!-- Right-Side Sticky Index Tabs -->
       <nav class="notepad-modal-tabs" aria-label="Menu Sections">
         <button class="modal-tab tab-cyan active" type="button" data-pad-tab="avatars">[ AVATARS ]</button>
         <button class="modal-tab tab-green" type="button" data-pad-tab="stats">[ STATS ]</button>
@@ -371,7 +330,6 @@
         <button class="modal-tab tab-purple" type="button" data-pad-tab="shop">[ SHOP ]</button>
       </nav>
 
-      <!-- Lined Yellow Legal Paper Body -->
       <div class="notepad-paper">
         <div id="notepad-margin-doodles" aria-hidden="true"></div>
 
@@ -390,10 +348,8 @@
           </div>
         </header>
 
-        <!-- Dynamic Tab Page Injected Here -->
         <div id="notepad-page-content"></div>
 
-        <!-- Sticky Note Close Button -->
         <button id="btn-close-notepad" class="sticky-close-note" type="button">
           <strong>PRESS ESC</strong>
           <span>OR TAP TO RETURN<br />TO GAME</span>
@@ -402,9 +358,6 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       MANDATORY "YUCK!" CONFIRMATION MODAL (YANKEES / 49ERS JERSEYS)
-       ===================================================================== -->
   <div id="yuck-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Rival Jersey Warning">
     <div class="yuck-card">
       <div class="yuck-kicker">RIVALRY VIOLATION DETECTED</div>
@@ -414,10 +367,6 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       ULTRA-DISCREET MULTI-PAGE GOOGLE DOC DISGUISE MODE (TAB / `)
-       Layered above Cold Call modal so you can still disguise during lockout!
-       ===================================================================== -->
   <div id="disguise-shell" class="hidden" aria-label="Document Outline Disguise Mode">
     <header class="gdoc-topbar">
       <div class="gdoc-left">
@@ -449,11 +398,9 @@
 
     <div id="gdoc-workspace" class="gdoc-workspace">
       <div id="gdoc-pages-container" class="gdoc-pages-container">
-        <!-- PAGE 1 -->
         <article class="gdoc-page" data-page="1">
           <div id="gdoc-outline-top" class="gdoc-outline-prose"></div>
 
-          <!-- STEALTH GOOGLE DOCS COMMENT CARD FOR COLD CALLS & LOCKOUTS -->
           <section id="gdoc-coldcall-card" class="gdoc-comment-card hidden" aria-live="polite">
             <div class="gdoc-comment-head">
               <strong id="gdoc-cc-author">Comment from Prof. Sterling — Outline Check</strong>
@@ -462,7 +409,6 @@
             <div id="gdoc-cc-body"></div>
           </section>
 
-          <!-- COMPACT INLINE MONOCHROME DIAGRAM BOX (DISCREET PLAY AREA) -->
           <figure id="gdoc-diagram-figure" class="gdoc-diagram-box">
             <figcaption class="gdoc-fig-header">
               <span id="gdoc-fig-title">Figure 2.1 — Doctrinal Matrix</span>
@@ -480,7 +426,6 @@
 
           <div id="gdoc-outline-bottom" class="gdoc-outline-prose"></div>
 
-          <!-- Multi-Page Fake-Typing Addendum Stream (Starts on Page 1, Spills onto Page 2, 3...) -->
           <div id="gdoc-faketype-box" class="gdoc-faketype hidden">
             <div class="gdoc-faketype-label">Class Lecture Notes Addendum (Type any keys to draft continuing outline pages &amp; cool suspicion • [ESC] resumes Fig. 2.1):</div>
             <div id="gdoc-faketype-output" class="gdoc-faketype-stream"></div><span class="gdoc-caret">|</span>
@@ -492,9 +437,6 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       DESKTOP COLD CALL & 20-MINUTE LOCKOUT MODAL (IN CLASS MODE)
-       ===================================================================== -->
   <div id="coldcall-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Professor Cold Call">
     <div class="coldcall-card">
       <div class="coldcall-header">
@@ -508,14 +450,12 @@
         </div>
       </div>
 
-      <!-- Active Multiple Choice Stage -->
       <div id="cc-question-stage">
         <p id="cc-question-text" class="cc-question-body"></p>
         <div id="cc-choices" class="cc-choices-grid"></div>
         <div id="cc-feedback" class="cc-feedback hidden"></div>
       </div>
 
-      <!-- Double-or-Nothing Reset Choice -->
       <div id="cc-don-stage" class="hidden">
         <div class="cc-don-banner">COLD CALL SURVIVED — CHOOSE YOUR RESET</div>
         <p class="cc-don-desc">
@@ -527,7 +467,6 @@
         </div>
       </div>
 
-      <!-- 20-Minute Lockout + Law Notes Verification Stage -->
       <div id="cc-lockout-stage" class="hidden">
         <div class="cc-lockout-banner">
           <span id="cc-lockout-prof-line">PROF. STERLING LOCKED YOUR ARCADE — PAY ATTENTION!</span>
@@ -545,21 +484,16 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       LAPTOP RECOVERY ROULETTE WHEEL & 5 SPECIAL RECOVERY MINIGAMES
-       ===================================================================== -->
   <div id="detention-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Laptop Recovery Roulette">
     <div class="detention-card">
       <div class="detention-kicker" id="det-kicker">100% SUSPICION • LAPTOP CONFISCATED!</div>
       <h2 id="det-title">SPIN THE RECOVERY WHEEL!</h2>
 
-      <!-- Actual Spinning Circular Roulette Wheel Graphic -->
       <div id="det-wheel-wrap" class="det-wheel-wrap">
         <div class="det-wheel-pointer" aria-hidden="true">▼</div>
         <canvas id="det-wheel-canvas" width="276" height="276"></canvas>
       </div>
 
-      <!-- Playable Laptop-Recovery Minigame Arena -->
       <div id="det-stage-wrap" class="det-stage-wrap hidden">
         <canvas id="det-canvas" width="480" height="260"></canvas>
         <div id="det-prompt" class="det-prompt"></div>
@@ -573,11 +507,11 @@
     </div>
   </div>
 
-  <!-- TOAST STACK -->
   <div id="toast-stack" aria-live="polite"></div>
 
-  <!-- MODULAR SCRIPT STACK -->
   <script src="packs-manifest.js"></script>
+  <script src="boss-packs/boss-registry.js"></script>
+  <script src="boss-packs/boss-engine.js"></script>
   <script src="pixel-studio.js"></script>
   <script src="coldcall-bank.js"></script>
   <script src="arcade-core.js"></script>
