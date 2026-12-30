@@ -125,7 +125,6 @@
     }
 
     render(ctx, w, h) {
-      // 1. Arena backdrop (optional loaded image, procedural fallback)
       const arenaKey = this.isNightMode && this.cfg.nightArenaKey ? this.cfg.nightArenaKey : this.cfg.arenaKey;
       const arenaImg = this.getAsset(arenaKey);
       if (arenaImg) {
@@ -139,7 +138,6 @@
         ctx.fillRect(0, h * 0.76, w, h * 0.24);
       }
 
-      // 2. Professor Rival
       const px = this.prof.x * w;
       const py = this.prof.y * h;
       if (typeof this.drawProf === 'function') {
@@ -150,12 +148,10 @@
         ctx.fillRect(px - 26, py - 32, 52, 64);
       }
 
-      // 3. Player Avatar (bottom center)
       if (typeof this.drawAvatar === 'function') {
         this.drawAvatar(ctx, w * 0.5, h * 0.88, 2.0, this.isHolding ? 'turbo' : 'calm');
       }
 
-      // 4. Telegraph Cue
       ctx.textAlign = 'center';
       ctx.font = 'bold 18px "Silkscreen", monospace';
       if (this.prof.action === 'telegraph_tap') {
@@ -169,7 +165,6 @@
         ctx.fillText('FEINT — HANDS OFF!', px, py - 68);
       }
 
-      // 5. 3-Strike HP Bar + Objective (No Timer)
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 13px "Silkscreen", monospace';
