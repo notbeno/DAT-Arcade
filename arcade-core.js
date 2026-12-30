@@ -757,6 +757,7 @@
     if (game.isBoss) {
       const customBossMap = {
         'boss_p01_cursor_crusher': window.BossP01ArcadeCore
+         'boss_p02_socratic_ambush': window.BossP02SupremeBench
       };
       const BossClass = customBossMap[game.id] || window.BossEncounterEngine;
       if (BossClass) {
