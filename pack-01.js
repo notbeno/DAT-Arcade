@@ -302,12 +302,12 @@
     },
 
    /* ----------------------------------------------------------------------
-       3. QUICK DRAW (0.4-0.8s Prof Speed, Reaction Timers & Fall-Back Anims)
+       3. QUICK DRAW (0.2–0.5s Prof Speed, Escalating Odds, Clean Thumbnail)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-quick-draw',
       title: 'QUICK DRAW',
-      desc: 'Wait for DRAW!! then fire faster than the Professor (0.4s–0.8s). Fire early and you lose!',
+      desc: 'Wait for DRAW!! then fire faster than the Professor (0.2s–0.5s). Fire early and you lose!',
       command: 'WAIT... DRAW!',
       mobileControl: 'tap-anywhere',
       controlsHint: 'WAIT FOR YELLOW FLASH, THEN SPACE / TAP',
@@ -315,10 +315,17 @@
         let phase = 'wait'; // 'wait' | 'draw' | 'won' | 'lost'
         let waitTimer = (api.isDocket ? 0.85 : 1.15) + api.rng() * 1.1;
         let drawElapsed = 0;
-        let profDrawTime = 0.4 + api.rng() * 0.4; // 0.40s to 0.80s
+        let round = 1;
+
+        function rollProfTime(r) {
+          // 0.20s to 0.50s; higher rounds skew odds closer to 0.20s
+          const bias = 1 + (r - 1) * 0.45;
+          return 0.2 + Math.pow(api.rng(), bias) * 0.3;
+        }
+
+        let profDrawTime = rollProfTime(round);
         let playerShotTime = null;
         let profShotTime = null;
-        let round = 1;
         let pauseNext = 0;
         let tumbleX = -20;
         let muzzleFlash = 0;
@@ -330,7 +337,7 @@
           phase = 'wait';
           waitTimer = 0.9 + api.rng() * 1.3;
           drawElapsed = 0;
-          profDrawTime = 0.4 + api.rng() * 0.4;
+          profDrawTime = rollProfTime(round);
           playerShotTime = null;
           profShotTime = null;
           playerFall = 0;
@@ -376,7 +383,7 @@
                 profShotTime = profDrawTime;
                 muzzleFlash = 1;
                 phase = 'won';
-                api.addScore(Math.max(100, 450 - Math.floor(drawElapsed * 400)));
+                api.addScore(Math.max(100, 500 - Math.floor(drawElapsed * 600)));
                 api.fx?.burst(w * 0.76, h * 0.64, ['#fbbf24', '#ef4444', '#ffffff'], 24, 200);
                 api.sfx('slam');
                 if (api.isDocket) api.win();
@@ -403,7 +410,6 @@
             ctx.fillStyle = '#78350f';
             ctx.fillRect(0, h * 0.66, w, h * 0.34);
 
-            // Tumbleweed
             ctx.save();
             ctx.translate(tumbleX, h * 0.68 - Math.abs(Math.sin(tumbleX * 0.08)) * 8);
             ctx.rotate(tumbleX * 0.06);
@@ -411,21 +417,18 @@
             ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
 
-            // Player (falls backward on loss)
             ctx.save();
             ctx.translate(w * 0.24 - playerFall * 24, h * 0.72 + playerFall * 14);
             ctx.rotate(-playerFall * 1.45);
             api.drawAvatar(ctx, 0, 0, 2.2, phase === 'won' ? 'celebrate' : (phase === 'lost' ? 'squint' : 'calm'));
             ctx.restore();
 
-            // Professor (falls backward on win)
             ctx.save();
             ctx.translate(w * 0.76 + profFall * 24, h * 0.72 + profFall * 14);
             ctx.rotate(profFall * 1.45);
             api.drawProf(ctx, 0, 0, 2.2, phase === 'draw' || phase === 'lost' ? 'coldcall' : 'calm');
             ctx.restore();
 
-            // Muzzle flash beam
             if (muzzleFlash > 0) {
               ctx.strokeStyle = phase === 'won' ? `rgba(254, 240, 138, ${muzzleFlash})` : `rgba(239, 68, 68, ${muzzleFlash})`;
               ctx.lineWidth = 6;
@@ -435,15 +438,17 @@
               ctx.stroke();
             }
 
-            // Small reaction timers next to Player & Professor heads
-            const pTimerTxt = playerShotTime !== null ? `${playerShotTime.toFixed(2)}s` : (phase === 'draw' ? `${drawElapsed.toFixed(2)}s` : '---');
-            const prTimerTxt = profShotTime !== null ? `${profShotTime.toFixed(2)}s` : (phase === 'draw' ? `${drawElapsed.toFixed(2)}s` : '---');
+            // Only show reaction timers once DRAW starts or a shot is fired (keeps thumbnail clean)
+            if (phase !== 'wait') {
+              const pTimerTxt = playerShotTime !== null ? `${playerShotTime.toFixed(2)}s` : `${drawElapsed.toFixed(2)}s`;
+              const prTimerTxt = profShotTime !== null ? `${profShotTime.toFixed(2)}s` : `${drawElapsed.toFixed(2)}s`;
 
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-            ctx.fillRect(w * 0.24 - 32, h * 0.48, 64, 20);
-            ctx.fillRect(w * 0.76 - 32, h * 0.48, 64, 20);
-            drawCenterText(ctx, pTimerTxt, w * 0.24, h * 0.48 + 14, 'bold 11px "Silkscreen", monospace', phase === 'won' ? '#4ade80' : '#f8fafc');
-            drawCenterText(ctx, prTimerTxt, w * 0.76, h * 0.48 + 14, 'bold 11px "Silkscreen", monospace', phase === 'lost' ? '#ef4444' : '#fbbf24');
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+              ctx.fillRect(w * 0.24 - 32, h * 0.48, 64, 20);
+              ctx.fillRect(w * 0.76 - 32, h * 0.48, 64, 20);
+              drawCenterText(ctx, pTimerTxt, w * 0.24, h * 0.48 + 14, 'bold 11px "Silkscreen", monospace', phase === 'won' ? '#4ade80' : '#f8fafc');
+              drawCenterText(ctx, prTimerTxt, w * 0.76, h * 0.48 + 14, 'bold 11px "Silkscreen", monospace', phase === 'lost' ? '#ef4444' : '#fbbf24');
+            }
 
             if (phase === 'wait') {
               drawCenterText(ctx, 'HOLD STEADY...', w / 2, h * 0.3, 'bold 34px "Jersey 10", monospace', '#fef3c7');
@@ -463,12 +468,12 @@
     },
 
     /* ----------------------------------------------------------------------
-       4. GRAVITY FLIP (Much Faster • Points ONLY from Collectibles Between Obstacles)
+       4. GRAVITY FLIP (All Variable-Length Spikes + Collectibles Between)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-gravity-flip',
       title: 'GRAVITY FLIP',
-      desc: 'Flip at hyper-speed! Grab gold orbs tucked between obstacles—only orbs score points!',
+      desc: 'Flip at hyper-speed past variable-length spikes and grab gold orbs tucked between them!',
       command: 'GRAB ORBS!',
       mobileControl: 'tap-anywhere',
       controlsHint: 'SPACE / TAP TO FLIP GRAVITY',
@@ -477,16 +482,14 @@
         let onFloor = true;
         let py = 0.74;
         let vy = 0;
-        let obstacles = [];
+        let spikes = [];
         let orbs = [];
         let spawnT = 0.25;
         let collected = 0;
-        let rot = 0;
         const trail = [];
 
         return {
           update(dt, inp, w, h) {
-            rot += dt * 13;
             if (api.payoff) return;
 
             if (inp.actionJustPressed || inp.pointerJustDown) {
@@ -504,18 +507,21 @@
             if (trail.length > 8) trail.shift();
             trail.forEach((tr) => { tr.x -= speed * dt; });
 
+            const ceilY = h * 0.2, floorY = h * 0.8;
+            const corridorH = floorY - ceilY;
+
             spawnT -= dt;
             if (spawnT <= 0) {
               spawnT = (0.44 + api.rng() * 0.16) / api.speed;
               const top = api.rng() > 0.5;
-              const r = api.rng();
-              const kind = r < 0.45 ? 'spike' : (r < 0.78 ? 'saw' : 'gate');
-              obstacles.push({ x: w + 28, top, kind });
-              // Spawn collectible orb right between this obstacle and the next one!
+              // Variable spike lengths: short, medium, and tall (22% to 52% of corridor)
+              const lenRatio = 0.22 + api.rng() * 0.30;
+              spikes.push({ x: w + 28, top, lenRatio });
               orbs.push({ x: w + 28 + speed * (spawnT * 0.52), top: !top });
             }
 
             const px = w * 0.24;
+            const playerCy = py * h;
 
             for (let i = orbs.length - 1; i >= 0; i--) {
               const orb = orbs[i];
@@ -534,22 +540,22 @@
               if (orb.x < -30) orbs.splice(i, 1);
             }
 
-            for (let i = obstacles.length - 1; i >= 0; i--) {
-              const o = obstacles[i];
-              o.x -= speed * dt;
-              const hitX = Math.abs(o.x - px) < (o.kind === 'saw' ? 20 : 17);
-              let hitY = false;
-              if (o.kind === 'spike') hitY = o.top ? py < 0.44 : py > 0.56;
-              else if (o.kind === 'saw') hitY = o.top ? py < 0.48 : py > 0.52;
-              else hitY = o.top ? py < 0.5 : py > 0.5;
+            for (let i = spikes.length - 1; i >= 0; i--) {
+              const s = spikes[i];
+              s.x -= speed * dt;
+              const spikeH = s.lenRatio * corridorH;
+              const hitX = Math.abs(s.x - px) < 16;
+              const hitY = s.top
+                ? (playerCy - 11 < ceilY + spikeH)
+                : (playerCy + 11 > floorY - spikeH);
 
               if (hitX && hitY) {
-                api.fx?.burst(px, py * h, ['#ef4444', '#2dd4bf'], 24, 210);
-                api.fx?.text(px, py * h - 18, 'SHATTERED!', '#ef4444');
+                api.fx?.burst(px, playerCy, ['#ef4444', '#2dd4bf'], 24, 210);
+                api.fx?.text(px, playerCy - 18, 'IMPALED!', '#ef4444');
                 api.lose();
                 return;
               }
-              if (o.x < -40) obstacles.splice(i, 1);
+              if (s.x < -40) spikes.splice(i, 1);
             }
           },
           draw(ctx, w, h) {
@@ -557,6 +563,7 @@
             ctx.fillRect(0, 0, w, h);
 
             const ceilY = h * 0.2, floorY = h * 0.8;
+            const corridorH = floorY - ceilY;
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(0, 0, w, ceilY);
             ctx.fillRect(0, floorY, w, h - floorY);
@@ -564,7 +571,6 @@
             ctx.fillRect(0, ceilY - 3, w, 3);
             ctx.fillRect(0, floorY, w, 3);
 
-            // Collectibles between obstacles
             orbs.forEach((orb) => {
               const oy = (orb.top ? 0.3 : 0.7) * h;
               ctx.fillStyle = '#facc15';
@@ -572,30 +578,31 @@
               ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
             });
 
-            obstacles.forEach((o) => {
-              if (o.kind === 'spike') {
-                ctx.fillStyle = '#f43f5e';
-                ctx.beginPath();
-                if (o.top) { ctx.moveTo(o.x - 14, ceilY); ctx.lineTo(o.x + 14, ceilY); ctx.lineTo(o.x, ceilY + 46); }
-                else { ctx.moveTo(o.x - 14, floorY); ctx.lineTo(o.x + 14, floorY); ctx.lineTo(o.x, floorY - 46); }
-                ctx.closePath(); ctx.fill();
-              } else if (o.kind === 'saw') {
-                const sy = o.top ? ceilY + 26 : floorY - 26;
-                ctx.save(); ctx.translate(o.x, sy); ctx.rotate(rot);
-                ctx.fillStyle = '#facc15';
-                ctx.fillRect(-16, -16, 32, 32);
-                ctx.rotate(Math.PI / 4);
-                ctx.fillRect(-16, -16, 32, 32);
-                ctx.fillStyle = '#0f172a';
-                ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
-                ctx.restore();
+            spikes.forEach((s) => {
+              const spikeH = s.lenRatio * corridorH;
+              ctx.fillStyle = '#f43f5e';
+              ctx.beginPath();
+              if (s.top) {
+                ctx.moveTo(s.x - 14, ceilY);
+                ctx.lineTo(s.x + 14, ceilY);
+                ctx.lineTo(s.x, ceilY + spikeH);
               } else {
-                ctx.fillStyle = '#a855f7';
-                const gh = (floorY - ceilY) * 0.48;
-                ctx.fillRect(o.x - 7, o.top ? ceilY : floorY - gh, 14, gh);
-                ctx.fillStyle = '#f5d0fe';
-                ctx.fillRect(o.x - 2, o.top ? ceilY : floorY - gh, 4, gh);
+                ctx.moveTo(s.x - 14, floorY);
+                ctx.lineTo(s.x + 14, floorY);
+                ctx.lineTo(s.x, floorY - spikeH);
               }
+              ctx.closePath();
+              ctx.fill();
+              // Bright highlight edge
+              ctx.fillStyle = '#fda4af';
+              ctx.beginPath();
+              if (s.top) {
+                ctx.moveTo(s.x - 4, ceilY); ctx.lineTo(s.x + 2, ceilY); ctx.lineTo(s.x, ceilY + spikeH * 0.85);
+              } else {
+                ctx.moveTo(s.x - 4, floorY); ctx.lineTo(s.x + 2, floorY); ctx.lineTo(s.x, floorY - spikeH * 0.85);
+              }
+              ctx.closePath();
+              ctx.fill();
             });
 
             trail.forEach((tr, i) => {
@@ -754,133 +761,205 @@
     },
 
    /* ----------------------------------------------------------------------
-       6. PULSE DODGE (Rocket Ship Player Model!)
+       6. PULSE DODGE (3x5 Grid + Vertical & Horizontal Lasers + Rocket Ship)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-pulse-dodge',
       title: 'PULSE DODGE',
-      desc: 'Pilot your rocket ship between laser lanes and grab gold cores—only cores score points!',
-      command: 'GRAB CORES!',
-      mobileControl: 'tap-zones',
-      controlsHint: 'A/D OR TAP LEFT/RIGHT TO DODGE & COLLECT CORES',
+      desc: 'Pilot your rocket across a 3×5 grid! Dodge vertical & horizontal lasers and grab gold coins!',
+      command: 'GRAB COINS!',
+      mobileControl: 'tap-anywhere',
+      controlsHint: 'W/A/S/D OR TAP DIRECTION TO MOVE ON 3×5 GRID',
       create(api) {
-        const lanes = 5;
-        let lane = 2, visualLane = 2, dangerLanes = [], timer = 0.68 / api.speed, firing = 0;
-        let coreLane = 1, collected = 0;
-        const goalCores = api.mode === 'turbo' ? 3 : 2;
+        const cols = 5, rows = 3;
+        let col = 2, row = 1;
+        let vCol = 2, vRow = 1;
+        let dangerCols = [], dangerRows = [];
+        let timer = 0.82 / api.speed, firing = 0;
+        let coinCol = 1, coinRow = 0;
+        let collected = 0;
+        const goalCoins = api.mode === 'turbo' ? 3 : 2;
+
+        function spawnCoin() {
+          const safeCells = [];
+          for (let c = 0; c < cols; c++) {
+            for (let r = 0; r < rows; r++) {
+              if ((c !== col || r !== row) && !dangerCols.includes(c) && !dangerRows.includes(r)) {
+                safeCells.push([c, r]);
+              }
+            }
+          }
+          const pick = safeCells.length
+            ? safeCells[Math.floor(api.rng() * safeCells.length)]
+            : [Math.floor(api.rng() * cols), Math.floor(api.rng() * rows)];
+          coinCol = pick[0];
+          coinRow = pick[1];
+        }
 
         function queueWave() {
-          dangerLanes = [];
-          const safe1 = Math.floor(api.rng() * lanes);
-          const safe2 = (safe1 + 1 + Math.floor(api.rng() * (lanes - 1))) % lanes;
-          for (let i = 0; i < lanes; i++) if (i !== safe1 && i !== safe2) dangerLanes.push(i);
-          coreLane = safe1 === lane ? safe2 : safe1;
-          timer = (api.mode === 'turbo' ? 0.52 : 0.68) / Math.max(0.85, api.speed * 0.8);
+          dangerCols = [];
+          dangerRows = [];
+          // Guarantee at least 2 safe cols and 1 safe row
+          const safeCol1 = Math.floor(api.rng() * cols);
+          const safeCol2 = (safeCol1 + 1 + Math.floor(api.rng() * (cols - 1))) % cols;
+          for (let c = 0; c < cols; c++) {
+            if (c !== safeCol1 && c !== safeCol2 && api.rng() < 0.75) dangerCols.push(c);
+          }
+          // Add 1 or 2 horizontal danger rows
+          const safeRow = Math.floor(api.rng() * rows);
+          for (let r = 0; r < rows; r++) {
+            if (r !== safeRow && api.rng() < 0.7) dangerRows.push(r);
+          }
+          if (!dangerCols.length && !dangerRows.length) dangerRows.push((safeRow + 1) % rows);
+          if (coinCol < 0) spawnCoin();
+          timer = (api.mode === 'turbo' ? 0.62 : 0.82) / Math.max(0.85, api.speed * 0.8);
         }
         queueWave();
+        spawnCoin();
 
         return {
           update(dt, inp, w, h) {
-            visualLane += (lane - visualLane) * Math.min(1, dt * 22);
+            vCol += (col - vCol) * Math.min(1, dt * 22);
+            vRow += (row - vRow) * Math.min(1, dt * 22);
             if (api.payoff) return;
 
-            if (inp.leftJustPressed) { lane = Math.max(0, lane - 1); api.sfx('blip'); }
-            if (inp.rightJustPressed) { lane = Math.min(lanes - 1, lane + 1); api.sfx('blip'); }
+            const gridTop = 84, gridBot = h - 46;
+            const cellW = w / cols, cellH = (gridBot - gridTop) / rows;
 
-            const lw = w / lanes, py = h - 92;
+            if (inp.leftJustPressed) { col = Math.max(0, col - 1); api.sfx('blip'); }
+            else if (inp.rightJustPressed) { col = Math.min(cols - 1, col + 1); api.sfx('blip'); }
+            else if (inp.upJustPressed) { row = Math.max(0, row - 1); api.sfx('blip'); }
+            else if (inp.downJustPressed) { row = Math.min(rows - 1, row + 1); api.sfx('blip'); }
+            else if (inp.pointerJustDown) {
+              const tx = inp.pointerX * w;
+              const ty = inp.pointerY * h;
+              const px = vCol * cellW + cellW / 2;
+              const py = gridTop + vRow * cellH + cellH / 2;
+              const dx = tx - px, dy = ty - py;
+              if (Math.abs(dx) > Math.abs(dy)) {
+                col = clamp(col + (dx > 0 ? 1 : -1), 0, cols - 1);
+              } else {
+                row = clamp(row + (dy > 0 ? 1 : -1), 0, rows - 1);
+              }
+              api.sfx('blip');
+            }
 
-            if (coreLane >= 0 && lane === coreLane) {
-              const cx = coreLane * lw + lw / 2;
-              coreLane = -1; collected++;
+            if (coinCol >= 0 && col === coinCol && row === coinRow) {
+              const cx = coinCol * cellW + cellW / 2;
+              const cy = gridTop + coinRow * cellH + cellH / 2;
+              collected++;
               api.addScore(120);
-              api.fx?.burst(cx, py, '#facc15', 16, 150);
-              api.fx?.text(cx, py - 24, '+120!', '#facc15');
+              api.fx?.burst(cx, cy, '#facc15', 16, 150);
+              api.fx?.text(cx, cy - 22, '+120!', '#facc15');
               api.sfx('score');
-              if (api.isDocket && collected >= goalCores) { api.win(); return; }
+              coinCol = -1;
+              if (api.isDocket && collected >= goalCoins) { api.win(); return; }
+              spawnCoin();
             }
 
             if (firing > 0) {
               firing -= dt;
-              if (dangerLanes.includes(lane)) {
-                api.fx?.burst(visualLane * lw + lw / 2, py, '#ef4444', 24, 210);
+              if (dangerCols.includes(col) || dangerRows.includes(row)) {
+                const px = vCol * cellW + cellW / 2;
+                const py = gridTop + vRow * cellH + cellH / 2;
+                api.fx?.burst(px, py, '#ef4444', 24, 210);
                 api.lose();
                 return;
               }
               if (firing <= 0) queueWave();
             } else {
               timer -= dt;
-              if (timer <= 0) { firing = 0.22; api.sfx('slam'); api.shake(); }
+              if (timer <= 0) { firing = 0.24; api.sfx('slam'); api.shake(); }
             }
           },
           draw(ctx, w, h) {
             ctx.fillStyle = '#090d16';
             ctx.fillRect(0, 0, w, h);
 
-            const lw = w / lanes;
-            for (let i = 0; i < lanes; i++) {
-              ctx.strokeStyle = 'rgba(148,163,184,0.14)';
-              ctx.strokeRect(i * lw, 0, lw, h);
+            const gridTop = 84, gridBot = h - 46;
+            const cellW = w / cols, cellH = (gridBot - gridTop) / rows;
 
-              if (dangerLanes.includes(i)) {
-                if (firing > 0) {
-                  ctx.fillStyle = 'rgba(239, 68, 68, 0.88)';
-                  ctx.fillRect(i * lw + 4, 0, lw - 8, h);
-                  ctx.fillStyle = '#ffffff';
-                  ctx.fillRect(i * lw + lw * 0.35, 0, lw * 0.3, h);
-                } else {
-                  const pulse = 0.18 + Math.abs(Math.sin(timer * 18)) * 0.26;
-                  ctx.fillStyle = `rgba(245, 158, 11, ${pulse})`;
-                  ctx.fillRect(i * lw + 2, 0, lw - 4, h);
-                  drawCenterText(ctx, '!', i * lw + lw / 2, 108, 'bold 28px "Silkscreen", monospace', '#fbbf24');
-                }
+            // 3x5 Grid lines
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+            ctx.lineWidth = 1.5;
+            for (let c = 0; c < cols; c++) {
+              for (let r = 0; r < rows; r++) {
+                ctx.strokeRect(c * cellW, gridTop + r * cellH, cellW, cellH);
               }
             }
 
-            const py = h - 92;
-            if (coreLane >= 0) {
-              const cx = coreLane * lw + lw / 2;
-              const bob = Math.sin(performance.now() * 0.01) * 5;
+            const pulse = 0.18 + Math.abs(Math.sin(timer * 18)) * 0.26;
+
+            // Vertical lasers
+            dangerCols.forEach((c) => {
+              if (firing > 0) {
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.88)';
+                ctx.fillRect(c * cellW + 4, gridTop, cellW - 8, gridBot - gridTop);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(c * cellW + cellW * 0.36, gridTop, cellW * 0.28, gridBot - gridTop);
+              } else {
+                ctx.fillStyle = `rgba(245, 158, 11, ${pulse})`;
+                ctx.fillRect(c * cellW + 2, gridTop, cellW - 4, gridBot - gridTop);
+                drawCenterText(ctx, '!', c * cellW + cellW / 2, gridTop + 22, 'bold 20px "Silkscreen", monospace', '#fbbf24');
+              }
+            });
+
+            // Horizontal lasers
+            dangerRows.forEach((r) => {
+              const ry = gridTop + r * cellH;
+              if (firing > 0) {
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.88)';
+                ctx.fillRect(0, ry + 4, w, cellH - 8);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, ry + cellH * 0.36, w, cellH * 0.28);
+              } else {
+                ctx.fillStyle = `rgba(245, 158, 11, ${pulse})`;
+                ctx.fillRect(0, ry + 2, w, cellH - 4);
+                drawCenterText(ctx, '!', 18, ry + cellH / 2 + 7, 'bold 20px "Silkscreen", monospace', '#fbbf24');
+              }
+            });
+
+            // Coin spawned anywhere on the 3x5 grid
+            if (coinCol >= 0) {
+              const cx = coinCol * cellW + cellW / 2;
+              const cy = gridTop + coinRow * cellH + cellH / 2 + Math.sin(performance.now() * 0.01) * 4;
               ctx.fillStyle = '#facc15';
-              ctx.beginPath(); ctx.arc(cx, py + bob, 13, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
               ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-              drawCenterText(ctx, '★', cx, py + bob + 6, 'bold 14px monospace', '#0f172a');
+              drawCenterText(ctx, '★', cx, cy + 5, 'bold 14px monospace', '#0f172a');
             }
 
-            // Pixel Rocket Ship Player Model!
-            const px = visualLane * lw + lw / 2;
-            const flameH = 10 + Math.sin(performance.now() * 0.04) * 5;
-            // Thruster flame
+            // Rocket Ship Player Model
+            const px = vCol * cellW + cellW / 2;
+            const py = gridTop + vRow * cellH + cellH / 2;
+            const flameH = 9 + Math.sin(performance.now() * 0.04) * 4;
             ctx.fillStyle = '#f97316';
-            ctx.beginPath(); ctx.moveTo(px - 7, py + 16); ctx.lineTo(px + 7, py + 16); ctx.lineTo(px, py + 16 + flameH); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(px - 6, py + 14); ctx.lineTo(px + 6, py + 14); ctx.lineTo(px, py + 14 + flameH); ctx.closePath(); ctx.fill();
             ctx.fillStyle = '#fef08a';
-            ctx.beginPath(); ctx.moveTo(px - 4, py + 16); ctx.lineTo(px + 4, py + 16); ctx.lineTo(px, py + 16 + flameH * 0.6); ctx.closePath(); ctx.fill();
-            // Red side fins
+            ctx.beginPath(); ctx.moveTo(px - 3, py + 14); ctx.lineTo(px + 3, py + 14); ctx.lineTo(px, py + 14 + flameH * 0.6); ctx.closePath(); ctx.fill();
             ctx.fillStyle = '#ef4444';
-            ctx.beginPath(); ctx.moveTo(px - 10, py + 2); ctx.lineTo(px - 20, py + 18); ctx.lineTo(px - 8, py + 16); ctx.closePath(); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(px + 10, py + 2); ctx.lineTo(px + 20, py + 18); ctx.lineTo(px + 8, py + 16); ctx.closePath(); ctx.fill();
-            // White fuselage + nose cone
+            ctx.beginPath(); ctx.moveTo(px - 9, py + 2); ctx.lineTo(px - 17, py + 15); ctx.lineTo(px - 7, py + 14); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(px + 9, py + 2); ctx.lineTo(px + 17, py + 15); ctx.lineTo(px + 7, py + 14); ctx.closePath(); ctx.fill();
             ctx.fillStyle = api.payoff === 'lose' ? '#ef4444' : '#f8fafc';
-            ctx.fillRect(px - 10, py - 10, 20, 26);
+            ctx.fillRect(px - 9, py - 9, 18, 23);
             ctx.fillStyle = '#ef4444';
-            ctx.beginPath(); ctx.moveTo(px, py - 24); ctx.lineTo(px - 10, py - 10); ctx.lineTo(px + 10, py - 10); ctx.closePath(); ctx.fill();
-            // Cyan cockpit window
+            ctx.beginPath(); ctx.moveTo(px, py - 21); ctx.lineTo(px - 9, py - 9); ctx.lineTo(px + 9, py - 9); ctx.closePath(); ctx.fill();
             ctx.fillStyle = '#38bdf8';
-            ctx.beginPath(); ctx.arc(px, py - 1, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(px, py - 1, 5, 0, Math.PI * 2); ctx.fill();
 
-            drawGoalBadge(ctx, w, api.isDocket ? `CORES ${collected}/${goalCores}` : 'GRAB ★ CORES!', '#facc15');
+            drawGoalBadge(ctx, w, api.isDocket ? `COINS ${collected}/${goalCoins}` : '3×5 GRID — GRAB ★!', '#facc15');
           }
         };
       }
     },
 
     /* ----------------------------------------------------------------------
-       7. ROBOT SHOOTER (Evil Robot Heads, Person Decoy, 2X/4X/8X Combo,
-          Shot Timer & James Bond Blood-Drip Lose Animation)
+       7. ROBOT SHOOTER (Side-Facing Heads + Combo up to 128X + Blood Drip)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-pop-snipe',
       title: 'ROBOT SHOOTER',
-      desc: 'Blast evil robot heads fast for 2X/4X/8X combos! Don’t shoot humans or let the shot clock run out!',
+      desc: 'Blast evil robot heads fast for up to 128X combos! Don’t shoot humans or let the shot clock run out!',
       command: 'BLAST BOTS!',
       mobileControl: 'tap-anywhere',
       controlsHint: 'SPACE / TAP WHEN CROSSHAIR HITS EVIL ROBOT HEADS',
@@ -952,8 +1031,9 @@
                   }
                   hitTarget = true;
                   hits++;
-                  combo = comboTimer > 0 ? Math.min(8, combo * 2) : 1;
-                  comboTimer = 1.25;
+                  // Combo: 2X -> 4X -> 8X -> 16X -> 32X -> 64X -> 128X
+                  combo = comboTimer > 0 ? Math.min(128, combo * 2) : 1;
+                  comboTimer = 1.35;
                   shotClock = maxShotClock;
                   const pts = 100 * combo;
                   api.addScore(pts);
@@ -961,7 +1041,8 @@
                   api.fx?.text(t.x * w, ty - 20, combo > 1 ? `${combo}X! +${pts}` : `+${pts}`, combo > 1 ? '#facc15' : '#4ade80');
                   api.sfx('score');
                   targets.splice(i, 1);
-                  targets.push({ x: 0.18 + api.rng() * 0.64, y: 0.48, r: 22, human: false, vx: (api.rng() - 0.5) * 0.45, ph: api.rng() * 6 });
+                  const nvx = (api.rng() > 0.5 ? 1 : -1) * (0.2 + api.rng() * 0.24);
+                  targets.push({ x: 0.18 + api.rng() * 0.64, y: 0.48, r: 22, human: false, vx: nvx, ph: api.rng() * 6 });
                   if (api.isDocket && hits >= goal) api.win();
                   break;
                 }
@@ -983,42 +1064,46 @@
             targets.forEach((t) => {
               const tx = t.x * w;
               const ty = t.y * h + Math.sin(tClock + t.ph) * 10;
+              const dir = t.vx >= 0 ? 1 : -1;
+
+              ctx.save();
+              ctx.translate(tx, ty);
+              ctx.scale(dir, 1); // Flip cleanly so head always looks in movement direction!
 
               if (t.human) {
-                // Innocent Person Head (DO NOT SHOOT)
+                // Side-profile Innocent Person Head
                 ctx.fillStyle = '#f0c29e';
-                ctx.beginPath(); ctx.arc(tx, ty, t.r, 0, Math.PI * 2); ctx.fill();
-                // Hair
+                ctx.beginPath(); ctx.arc(0, 0, t.r, 0, Math.PI * 2); ctx.fill();
+                // Little nose pointing forward
+                ctx.fillRect(t.r - 3, -2, 6, 5);
+                // Hair swept toward back of head
                 ctx.fillStyle = '#472c1c';
-                ctx.beginPath(); ctx.arc(tx, ty - 5, t.r, Math.PI, Math.PI * 2); ctx.fill();
-                // Friendly eyes & smile
+                ctx.beginPath(); ctx.arc(-3, -5, t.r, Math.PI * 0.85, Math.PI * 2.05); ctx.fill();
+                // Side-facing eye & smile
                 ctx.fillStyle = '#0f172a';
-                ctx.fillRect(tx - 8, ty - 4, 4, 5);
-                ctx.fillRect(tx + 4, ty - 4, 4, 5);
+                ctx.fillRect(8, -6, 4, 5);
                 ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(tx, ty + 4, 6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+                ctx.beginPath(); ctx.arc(10, 5, 5, 0.2 * Math.PI, 0.75 * Math.PI); ctx.stroke();
               } else {
-                // Evil Robot Head
+                // Side-profile Evil Robot Head
                 ctx.fillStyle = '#64748b';
-                ctx.fillRect(tx - 20, ty - 19, 40, 38);
+                ctx.fillRect(-19, -18, 38, 36);
                 ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
-                ctx.strokeRect(tx - 20, ty - 19, 40, 38);
-                // Antenna
-                ctx.fillStyle = '#94a3b8'; ctx.fillRect(tx - 2, ty - 29, 4, 10);
-                ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(tx, ty - 30, 4, 0, Math.PI * 2); ctx.fill();
-                // Glowing red evil visor eyes
-                ctx.fillStyle = '#0f172a'; ctx.fillRect(tx - 15, ty - 10, 30, 10);
-                ctx.fillStyle = '#ef4444';
-                ctx.fillRect(tx - 12, ty - 8, 9, 6);
-                ctx.fillRect(tx + 3, ty - 8, 9, 6);
-                // Metal teeth grille
-                ctx.fillStyle = '#0f172a'; ctx.fillRect(tx - 12, ty + 6, 24, 8);
+                ctx.strokeRect(-19, -18, 38, 36);
+                // Back antenna
+                ctx.fillStyle = '#94a3b8'; ctx.fillRect(-10, -28, 4, 10);
+                ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-8, -29, 4, 0, Math.PI * 2); ctx.fill();
+                // Forward-facing red visor
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(2, -10, 17, 10);
+                ctx.fillStyle = '#ef4444'; ctx.fillRect(7, -8, 11, 6);
+                // Side jaw grille
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(4, 6, 15, 8);
                 ctx.fillStyle = '#cbd5e1';
-                for (let g = -9; g <= 9; g += 6) ctx.fillRect(tx + g, ty + 7, 3, 6);
+                ctx.fillRect(7, 7, 3, 6); ctx.fillRect(13, 7, 3, 6);
               }
+              ctx.restore();
             });
 
-            // Crosshair
             const cx = aimX * w, cy = h * 0.48;
             const cr = flash > 0 ? 24 : 18;
             ctx.strokeStyle = flash > 0 ? '#ffffff' : '#fbbf24';
@@ -1029,12 +1114,10 @@
             ctx.moveTo(cx, cy - cr - 8); ctx.lineTo(cx, cy + cr + 8);
             ctx.stroke();
 
-            // Active Combo Badge
             if (combo > 1) {
               drawCenterText(ctx, `${combo}X COMBO!`, w / 2, 104, 'bold 28px "Jersey 10", monospace', '#facc15');
             }
 
-            // Shot Clock bar (Regular mode)
             if (!api.isDocket) {
               ctx.fillStyle = '#1e293b'; ctx.fillRect(w * 0.2, h - 76, w * 0.6, 10);
               ctx.fillStyle = shotClock < 0.8 ? '#ef4444' : '#2dd4bf';
@@ -1043,7 +1126,6 @@
 
             if (api.isDocket) drawGoalBadge(ctx, w, `BOTS ${hits}/${goal}`, '#fbbf24');
 
-            // James Bond Intro Blood-Drip Lose Animation!
             if (bloodDrip > 0) {
               ctx.fillStyle = 'rgba(185, 28, 28, 0.92)';
               const colW = w / dripOffsets.length;
