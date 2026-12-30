@@ -1,6 +1,6 @@
 /* ==========================================================================
-   DEWEY'S ALT-TAB ARCADE — PACK 01: CORE ARCADE & REFLEX (10 GAMES)
-   100% Silent-Playable • Regular + Rocket Docket + Turbo Docket + Thumbnails
+   DEWEY'S ALT-TAB ARCADE — PACK 01: CORE ARCADE & REFLEX (REWORKED)
+   High-Detail Animations • Win/Loss Payoffs • Mobile Tap/Hold Native
    ========================================================================== */
 
 (function () {
@@ -19,11 +19,11 @@
 
   function drawGoalBadge(ctx, w, text, color) {
     ctx.save();
-    ctx.fillStyle = 'rgba(12, 16, 23, 0.78)';
-    ctx.fillRect(w / 2 - 74, 52, 148, 22);
+    ctx.fillStyle = 'rgba(12, 16, 23, 0.84)';
+    ctx.fillRect(w / 2 - 82, 52, 164, 22);
     ctx.strokeStyle = color || '#2dd4bf';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(w / 2 - 74, 52, 148, 22);
+    ctx.strokeRect(w / 2 - 82, 52, 164, 22);
     ctx.font = 'bold 10px "Silkscreen", monospace';
     ctx.fillStyle = color || '#2dd4bf';
     ctx.textAlign = 'center';
@@ -33,12 +33,12 @@
 
   const GAMES = [
     /* ----------------------------------------------------------------------
-       1. STACK DROP
+       1. STACK DROP (Speeds up every block + shockwaves & slice physics)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-stack-drop',
       title: 'STACK DROP',
-      desc: 'Drop oscillating neon slabs cleanly onto the tower without slicing off the edge.',
+      desc: 'Drop oscillating neon slabs onto the tower—each block speeds up the rail!',
       command: 'STACK IT!',
       mobileControl: 'tap-anywhere',
       controlsHint: 'SPACE / TAP TO DROP SLAB',
@@ -48,96 +48,134 @@
         let mover = null;
         let dropped = 0;
         let slices = [];
+        let perfectStreak = 0;
         let inited = false;
-        let dead = false;
+        let camY = 0;
 
         function init(w) {
           inited = true;
-          const baseW = Math.min(160, w * 0.42);
-          blocks.push({ x: (w - baseW) / 2, w: baseW });
-          mover = { x: 24, w: baseW, dir: 1, speed: (175 + (api.mode === 'turbo' ? 50 : 0)) * api.speed };
+          const baseW = Math.min(164, w * 0.44);
+          blocks.push({ x: (w - baseW) / 2, w: baseW, flash: 0, perfect: false });
+          mover = {
+            x: 24,
+            w: baseW,
+            dir: 1,
+            speed: (185 + (api.mode === 'turbo' ? 50 : 0)) * api.speed
+          };
         }
 
         return {
           update(dt, inp, w, h) {
             if (!inited) init(w);
-            if (dead) return;
-            mover.x += mover.dir * mover.speed * dt;
-            if (mover.x < 16) { mover.x = 16; mover.dir = 1; }
-            if (mover.x + mover.w > w - 16) { mover.x = w - 16 - mover.w; mover.dir = -1; }
+            const rowH = 22;
+            const targetCam = Math.max(0, (blocks.length - 6) * rowH);
+            camY += (targetCam - camY) * Math.min(1, dt * 10);
 
+            blocks.forEach((b) => { b.flash = Math.max(0, b.flash - dt * 3.5); });
             for (let i = slices.length - 1; i >= 0; i--) {
-              slices[i].y += slices[i].vy * dt;
-              slices[i].vy += 480 * dt;
-              slices[i].life -= dt;
-              if (slices[i].life <= 0) slices.splice(i, 1);
+              const s = slices[i];
+              s.y += s.vy * dt;
+              s.vy += 620 * dt;
+              s.rot += s.vrot * dt;
+              s.life -= dt;
+              if (s.life <= 0) slices.splice(i, 1);
             }
+
+            if (api.payoff) return;
+
+            mover.x += mover.dir * mover.speed * dt;
+            if (mover.x < 14) { mover.x = 14; mover.dir = 1; }
+            if (mover.x + mover.w > w - 14) { mover.x = w - 14 - mover.w; mover.dir = -1; }
 
             if (inp.actionJustPressed || inp.pointerJustDown) {
               const prev = blocks[blocks.length - 1];
               const left = Math.max(prev.x, mover.x);
               const right = Math.min(prev.x + prev.w, mover.x + mover.w);
               const overlap = right - left;
+              const dropY = h - 78 - blocks.length * rowH + camY;
 
               if (overlap < 10) {
-                dead = true;
-                api.shake();
-                api.sfx('fail');
+                slices.push({ x: mover.x, w: mover.w, y: dropY, vy: -40, rot: 0, vrot: mover.dir * 3.5, life: 1.0, col: '#f43f5e' });
+                api.fx?.burst(mover.x + mover.w / 2, dropY, '#ef4444', 18, 180);
+                api.fx?.text(mover.x + mover.w / 2, dropY - 16, 'MISSED!', '#ef4444');
                 api.lose();
                 return;
               }
 
-              // Visual slice debris
-              if (mover.x < prev.x) {
-                slices.push({ x: mover.x, w: prev.x - mover.x, y: h - 90, vy: 20, life: 0.7 });
-              } else if (mover.x + mover.w > prev.x + prev.w) {
-                slices.push({ x: prev.x + prev.w, w: (mover.x + mover.w) - (prev.x + prev.w), y: h - 90, vy: 20, life: 0.7 });
+              const perfect = Math.abs(mover.x - prev.x) < 6;
+              if (!perfect) {
+                perfectStreak = 0;
+                if (mover.x < prev.x) {
+                  slices.push({ x: mover.x, w: prev.x - mover.x, y: dropY, vy: -20, rot: 0, vrot: -4.2, life: 0.85, col: '#f43f5e' });
+                } else if (mover.x + mover.w > prev.x + prev.w) {
+                  slices.push({ x: prev.x + prev.w, w: (mover.x + mover.w) - (prev.x + prev.w), y: dropY, vy: -20, rot: 0, vrot: 4.2, life: 0.85, col: '#f43f5e' });
+                }
+              } else {
+                perfectStreak++;
+                api.fx?.ring(prev.x + prev.w / 2, dropY + 10, '#fbbf24', prev.w * 0.85);
+                api.fx?.text(prev.x + prev.w / 2, dropY - 14, perfectStreak > 1 ? `PERFECT x${perfectStreak}!` : 'PERFECT!', '#fbbf24');
               }
 
-              const perfect = Math.abs(mover.x - prev.x) < 5;
               const finalW = perfect ? prev.w : overlap;
               const finalX = perfect ? prev.x : left;
-              blocks.push({ x: finalX, w: finalW, perfect });
+              blocks.push({ x: finalX, w: finalW, perfect, flash: 1 });
               dropped++;
               api.addScore(perfect ? 150 : 100);
+              api.fx?.burst(finalX + finalW / 2, dropY + 10, perfect ? '#fbbf24' : '#2dd4bf', perfect ? 18 : 10, 140);
               api.sfx(perfect ? 'win' : 'score');
 
               mover.w = finalW;
-              mover.speed = Math.min(440, mover.speed + 15);
+              // Speeds up slightly with every single block placed
+              mover.speed = Math.min(540, mover.speed * 1.07 + 14);
               if (api.isDocket && dropped >= targetDrops) api.win();
             }
           },
           draw(ctx, w, h) {
             if (!inited) init(w);
-            ctx.fillStyle = '#0a0f1c';
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, '#070b16');
+            grad.addColorStop(1, '#111c33');
+            ctx.fillStyle = grad;
             ctx.fillRect(0, 0, w, h);
 
-            // Subtle grid
-            ctx.strokeStyle = 'rgba(45, 212, 191, 0.08)';
+            // Animated parallax grid
+            ctx.strokeStyle = 'rgba(45, 212, 191, 0.09)';
             for (let gx = 0; gx < w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+            for (let gy = (camY % 32); gy < h; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
             const rowH = 22;
             const baseY = h - 78;
-            const cam = Math.max(0, (blocks.length - 6) * rowH);
 
             blocks.forEach((b, idx) => {
-              const y = baseY - idx * rowH + cam;
-              ctx.fillStyle = b.perfect ? '#fbbf24' : (idx % 2 === 0 ? '#2dd4bf' : '#0ea5e9');
+              const y = baseY - idx * rowH + camY;
+              ctx.fillStyle = b.flash > 0 ? '#ffffff' : (b.perfect ? '#fbbf24' : (idx % 2 === 0 ? '#2dd4bf' : '#0ea5e9'));
               ctx.fillRect(b.x, y, b.w, rowH - 3);
-              ctx.fillStyle = 'rgba(255,255,255,0.22)';
+              ctx.fillStyle = 'rgba(255,255,255,0.28)';
               ctx.fillRect(b.x, y, b.w, 4);
+              ctx.fillStyle = 'rgba(0,0,0,0.22)';
+              ctx.fillRect(b.x, y + rowH - 7, b.w, 4);
             });
 
-            if (mover) {
-              const my = baseY - blocks.length * rowH + cam;
+            if (mover && !api.payoff) {
+              const my = baseY - blocks.length * rowH + camY;
+              // Motion trail
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+              ctx.fillRect(mover.x - mover.dir * 14, my, mover.w, rowH - 3);
               ctx.fillStyle = '#f43f5e';
               ctx.fillRect(mover.x, my, mover.w, rowH - 3);
               ctx.fillStyle = '#fecdd3';
               ctx.fillRect(mover.x, my, mover.w, 4);
             }
 
-            ctx.fillStyle = 'rgba(244, 63, 94, 0.65)';
-            slices.forEach((s) => ctx.fillRect(s.x, s.y, s.w, 16));
+            slices.forEach((s) => {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, s.life);
+              ctx.translate(s.x + s.w / 2, s.y + 8);
+              ctx.rotate(s.rot);
+              ctx.fillStyle = s.col;
+              ctx.fillRect(-s.w / 2, -8, s.w, 16);
+              ctx.restore();
+            });
 
             if (api.isDocket) drawGoalBadge(ctx, w, `STACK ${dropped}/${targetDrops}`, '#2dd4bf');
           }
@@ -146,7 +184,7 @@
     },
 
     /* ----------------------------------------------------------------------
-       2. ORBIT LOCK
+       2. ORBIT LOCK (Starfield, thruster trail, lock pulse & drift-off fail)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-orbit-lock',
@@ -164,29 +202,37 @@
         let arcSpan = api.mode === 'turbo' ? 0.62 : 0.78;
         let locks = 0;
         let flash = 0;
-        let dead = false;
+        let driftDist = 0;
+        const trail = [];
+        const stars = Array.from({ length: 28 }, () => ({ x: api.rng(), y: api.rng(), s: 1 + api.rng() * 2, tw: api.rng() * 6 }));
 
-        function normAngle(a) {
-          let r = a % (Math.PI * 2);
-          return r < 0 ? r + Math.PI * 2 : r;
-        }
-
-        function angleDist(a, b) {
-          const d = Math.abs(normAngle(a) - normAngle(b));
-          return Math.min(d, Math.PI * 2 - d);
-        }
+        function normAngle(a) { let r = a % (Math.PI * 2); return r < 0 ? r + Math.PI * 2 : r; }
+        function angleDist(a, b) { const d = Math.abs(normAngle(a) - normAngle(b)); return Math.min(d, Math.PI * 2 - d); }
 
         return {
-          update(dt, inp) {
-            if (dead) return;
-            angle = normAngle(angle + dir * speed * dt);
+          update(dt, inp, w, h) {
             flash = Math.max(0, flash - dt * 3);
+            stars.forEach((st) => { st.tw += dt * 3; });
+
+            if (api.payoff === 'lose') { driftDist += 180 * dt; return; }
+            if (api.payoff === 'win') { angle = normAngle(angle + dir * speed * 0.4 * dt); return; }
+
+            angle = normAngle(angle + dir * speed * dt);
+            trail.push(angle);
+            if (trail.length > 10) trail.shift();
 
             if (inp.actionJustPressed || inp.pointerJustDown) {
+              const cx = w / 2, cy = h / 2 + 6, rad = Math.min(w, h) * 0.28;
+              const ox = cx + Math.cos(angle) * rad;
+              const oy = cy + Math.sin(angle) * rad;
+
               if (angleDist(angle, targetAngle) <= arcSpan * 0.55) {
                 locks++;
                 api.addScore(120);
                 api.sfx('score');
+                api.fx?.burst(ox, oy, ['#22c55e', '#fbbf24'], 14, 150);
+                api.fx?.ring(cx, cy, '#22c55e', rad * 1.25);
+                api.fx?.text(ox, oy - 16, 'LOCKED!', '#4ade80');
                 flash = 1;
                 dir *= -1;
                 speed = Math.min(5.8, speed + 0.32);
@@ -194,33 +240,34 @@
                 targetAngle = normAngle(angle + dir * (1.5 + api.rng() * 2.8));
                 if (api.isDocket && locks >= goal) api.win();
               } else {
-                dead = true;
-                api.shake();
-                api.sfx('fail');
+                api.fx?.burst(ox, oy, '#ef4444', 18, 170);
+                api.fx?.text(ox, oy - 16, 'OFF ORBIT!', '#ef4444');
                 api.lose();
               }
             }
           },
           draw(ctx, w, h) {
-            ctx.fillStyle = '#090d18';
+            ctx.fillStyle = '#070a14';
             ctx.fillRect(0, 0, w, h);
 
-            const cx = w / 2;
-            const cy = h / 2 + 6;
-            const rad = Math.min(w, h) * 0.28;
+            stars.forEach((st) => {
+              ctx.fillStyle = `rgba(226, 232, 240, ${0.35 + Math.sin(st.tw) * 0.35})`;
+              ctx.fillRect(st.x * w, st.y * h, st.s, st.s);
+            });
 
-            // Core planet
+            const cx = w / 2, cy = h / 2 + 6, rad = Math.min(w, h) * 0.28;
+
+            // Core planet with glow
             ctx.fillStyle = flash > 0 ? '#2dd4bf' : '#1e293b';
-            ctx.beginPath();
-            ctx.arc(cx, cy, rad * 0.36, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(cx, cy, rad * 0.38, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = flash > 0 ? '#ffffff' : '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
 
             // Base ring
             ctx.strokeStyle = '#334155';
             ctx.lineWidth = 10;
-            ctx.beginPath();
-            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
 
             // Glowing target arc
             ctx.strokeStyle = '#22c55e';
@@ -229,17 +276,23 @@
             ctx.arc(cx, cy, rad, targetAngle - arcSpan / 2, targetAngle + arcSpan / 2);
             ctx.stroke();
 
+            // Thruster trail
+            trail.forEach((ta, i) => {
+              const a = (i + 1) / trail.length;
+              ctx.fillStyle = `rgba(251, 191, 36, ${a * 0.45})`;
+              ctx.beginPath();
+              ctx.arc(cx + Math.cos(ta) * rad, cy + Math.sin(ta) * rad, 4 + a * 6, 0, Math.PI * 2);
+              ctx.fill();
+            });
+
             // Orbiting satellite
-            const ox = cx + Math.cos(angle) * rad;
-            const oy = cy + Math.sin(angle) * rad;
-            ctx.fillStyle = '#fbbf24';
-            ctx.beginPath();
-            ctx.arc(ox, oy, 11, 0, Math.PI * 2);
-            ctx.fill();
+            const curR = rad + driftDist;
+            const ox = cx + Math.cos(angle) * curR;
+            const oy = cy + Math.sin(angle) * curR;
+            ctx.fillStyle = api.payoff === 'lose' ? '#ef4444' : '#fbbf24';
+            ctx.beginPath(); ctx.arc(ox, oy, 11, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(ox, oy, 5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(ox, oy, 5, 0, Math.PI * 2); ctx.fill();
 
             drawCenterText(ctx, `${locks}`, cx, cy + 10, 'bold 30px "Jersey 10", monospace', '#f8fafc');
             if (api.isDocket) drawGoalBadge(ctx, w, `LOCKS ${locks}/${goal}`, '#22c55e');
@@ -249,7 +302,7 @@
     },
 
     /* ----------------------------------------------------------------------
-       3. QUICK DRAW
+       3. QUICK DRAW (Tumbleweeds, muzzle flash, recoil & false-start anim)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-quick-draw',
@@ -259,12 +312,16 @@
       mobileControl: 'tap-anywhere',
       controlsHint: 'WAIT FOR YELLOW FLASH, THEN SPACE / TAP',
       create(api) {
-        let phase = 'wait'; // 'wait' | 'draw' | 'won' | 'dead'
+        let phase = 'wait';
         let waitTimer = (api.isDocket ? 0.9 : 1.3) + api.rng() * (api.isDocket ? 1.1 : 1.7);
         let drawElapsed = 0;
         let windowSec = (api.mode === 'turbo' ? 0.42 : 0.62) / Math.max(0.85, api.speed * 0.8);
         let round = 1;
         let pauseNext = 0;
+        let tumbleX = -20;
+        let muzzleFlash = 0;
+        let recoil = 0;
+        let falseStart = false;
 
         function nextRound() {
           round++;
@@ -275,8 +332,13 @@
         }
 
         return {
-          update(dt, inp) {
-            if (phase === 'dead') return;
+          update(dt, inp, w, h) {
+            tumbleX += 48 * dt;
+            if (tumbleX > w + 30) tumbleX = -30;
+            muzzleFlash = Math.max(0, muzzleFlash - dt * 6);
+            recoil = Math.max(0, recoil - dt * 28);
+
+            if (api.payoff) return;
             if (phase === 'won') {
               pauseNext -= dt;
               if (pauseNext <= 0) nextRound();
@@ -287,9 +349,9 @@
 
             if (phase === 'wait') {
               if (fired) {
-                phase = 'dead';
-                api.shake();
-                api.sfx('fail');
+                falseStart = true;
+                api.fx?.text(w * 0.24, h * 0.56, 'TOO EARLY!', '#ef4444');
+                api.fx?.burst(w * 0.24, h * 0.66, '#ef4444', 16, 150);
                 api.lose();
                 return;
               }
@@ -297,13 +359,18 @@
               if (waitTimer <= 0) {
                 phase = 'draw';
                 api.sfx('blip');
+                api.fx?.ring(w / 2, h * 0.3, '#fef08a', 90);
               }
             } else if (phase === 'draw') {
               drawElapsed += dt;
               if (fired) {
                 const ms = Math.round(drawElapsed * 1000);
+                muzzleFlash = 1;
+                recoil = 14;
                 api.addScore(Math.max(100, 400 - Math.floor(ms / 2)));
-                api.sfx('win');
+                api.fx?.burst(w * 0.76, h * 0.66, ['#fbbf24', '#ffffff'], 20, 190);
+                api.fx?.text(w / 2, h * 0.42, `${ms}ms BANG!`, '#4ade80');
+                api.sfx('slam');
                 if (api.isDocket) {
                   phase = 'won';
                   api.win();
@@ -312,37 +379,62 @@
                   pauseNext = 0.85;
                 }
               } else if (drawElapsed > windowSec) {
-                phase = 'dead';
-                api.shake();
-                api.sfx('fail');
+                api.fx?.burst(w * 0.24, h * 0.66, '#ef4444', 20, 170);
+                api.fx?.text(w / 2, h * 0.42, 'TOO SLOW!', '#ef4444');
                 api.lose();
               }
             }
           },
           draw(ctx, w, h) {
-            ctx.fillStyle = phase === 'draw' ? '#451a03' : '#1c120d';
+            const sky = ctx.createLinearGradient(0, 0, 0, h * 0.66);
+            sky.addColorStop(0, phase === 'draw' ? '#7c2d12' : '#1e1018');
+            sky.addColorStop(1, phase === 'draw' ? '#f59e0b' : '#9a3412');
+            ctx.fillStyle = sky;
             ctx.fillRect(0, 0, w, h);
 
-            // Sunset desert horizon
-            ctx.fillStyle = phase === 'draw' ? '#f59e0b' : '#78350f';
+            // Setting sun
+            ctx.fillStyle = phase === 'draw' ? '#fef08a' : '#fb923c';
+            ctx.beginPath(); ctx.arc(w / 2, h * 0.64, 42, 0, Math.PI * 2); ctx.fill();
+
+            // Desert floor
+            ctx.fillStyle = '#78350f';
             ctx.fillRect(0, h * 0.66, w, h * 0.34);
 
-            // Left: Student Duelist, Right: Rival Outlaw
-            api.drawAvatar(ctx, w * 0.24, h * 0.72, 2.2, phase === 'won' ? 'celebrate' : 'squint');
-            api.drawProf(ctx, w * 0.76, h * 0.72, 2.2, phase === 'draw' ? 'coldcall' : 'calm');
+            // Rolling tumbleweed
+            ctx.save();
+            ctx.translate(tumbleX, h * 0.68 - Math.abs(Math.sin(tumbleX * 0.08)) * 8);
+            ctx.rotate(tumbleX * 0.06);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+
+            // Duelists
+            api.drawAvatar(ctx, w * 0.24 - recoil, h * 0.72, 2.2, phase === 'won' ? 'celebrate' : (falseStart ? 'squint' : 'calm'));
+            api.drawProf(ctx, w * 0.76 + (phase === 'won' ? 16 : 0), h * 0.72, 2.2, phase === 'draw' ? 'coldcall' : 'calm');
+
+            // Laser/muzzle flash beam
+            if (muzzleFlash > 0) {
+              ctx.strokeStyle = `rgba(254, 240, 138, ${muzzleFlash})`;
+              ctx.lineWidth = 6;
+              ctx.beginPath();
+              ctx.moveTo(w * 0.3, h * 0.62);
+              ctx.lineTo(w * 0.74, h * 0.62);
+              ctx.stroke();
+            }
 
             if (phase === 'wait') {
-              drawCenterText(ctx, 'HOLD STEADY...', w / 2, h * 0.34, 'bold 34px "Jersey 10", monospace', '#94a3b8');
-              drawCenterText(ctx, `DUEL #${round}`, w / 2, h * 0.43, 'bold 11px "Silkscreen", monospace', '#fbbf24');
+              drawCenterText(ctx, 'HOLD STEADY...', w / 2, h * 0.3, 'bold 34px "Jersey 10", monospace', '#fef3c7');
+              drawCenterText(ctx, `DUEL #${round}`, w / 2, h * 0.39, 'bold 11px "Silkscreen", monospace', '#fbbf24');
             } else if (phase === 'draw') {
               ctx.fillStyle = '#fef08a';
-              ctx.fillRect(w / 2 - 90, h * 0.22, 180, 54);
+              ctx.fillRect(w / 2 - 90, h * 0.2, 180, 54);
               ctx.strokeStyle = '#dc2626';
               ctx.lineWidth = 4;
-              ctx.strokeRect(w / 2 - 90, h * 0.22, 180, 54);
-              drawCenterText(ctx, 'DRAW!!', w / 2, h * 0.22 + 40, 'bold 44px "Jersey 10", monospace', '#dc2626');
+              ctx.strokeRect(w / 2 - 90, h * 0.2, 180, 54);
+              drawCenterText(ctx, 'DRAW!!', w / 2, h * 0.2 + 40, 'bold 44px "Jersey 10", monospace', '#dc2626');
             } else if (phase === 'won') {
-              drawCenterText(ctx, 'FASTEST DRAW!', w / 2, h * 0.34, 'bold 38px "Jersey 10", monospace', '#4ade80');
+              drawCenterText(ctx, 'FASTEST DRAW!', w / 2, h * 0.3, 'bold 38px "Jersey 10", monospace', '#4ade80');
             }
           }
         };
@@ -350,72 +442,84 @@
     },
 
     /* ----------------------------------------------------------------------
-       4. GRAVITY FLIP
+       4. GRAVITY FLIP (Faster, harder + Spikes, Sawblades & Laser Gates)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-gravity-flip',
       title: 'GRAVITY FLIP',
-      desc: 'Invert gravity on a dime to sprint past alternating floor and ceiling laser spikes.',
+      desc: 'Invert gravity at high speed past spikes, hovering sawblades, and twin laser gates!',
       command: 'FLIP & DODGE!',
       mobileControl: 'tap-anywhere',
       controlsHint: 'SPACE / TAP TO FLIP GRAVITY',
       create(api) {
+        const winGoal = api.mode === 'turbo' ? 5 : 4;
         let onFloor = true;
-        let py = 0.75;
+        let py = 0.74;
         let vy = 0;
-        let spikes = [];
-        let spawnT = 0.4;
-        let elapsed = 0;
+        let obstacles = [];
+        let spawnT = 0.32;
         let passed = 0;
-        let dead = false;
-        const winGoal = api.mode === 'turbo' ? 4 : 3;
+        let rot = 0;
+        const trail = [];
 
         return {
-          update(dt, inp, w) {
-            if (dead) return;
-            elapsed += dt;
+          update(dt, inp, w, h) {
+            rot += dt * 9;
+            if (api.payoff) return;
+
             if (inp.actionJustPressed || inp.pointerJustDown) {
               onFloor = !onFloor;
               api.sfx('jump');
+              api.fx?.burst(w * 0.24, py * h, '#38bdf8', 8, 120);
             }
 
             const targetY = onFloor ? 0.74 : 0.26;
-            vy = (targetY - py) * 14;
+            vy = (targetY - py) * 18;
             py = clamp(py + vy * dt, 0.25, 0.75);
+
+            trail.push({ x: w * 0.24, y: py * h });
+            if (trail.length > 8) trail.shift();
+            trail.forEach((tr) => { tr.x -= 290 * api.speed * dt; });
 
             spawnT -= dt;
             if (spawnT <= 0) {
-              spawnT = (0.72 + api.rng() * 0.32) / api.speed;
-              spikes.push({ x: w + 24, top: api.rng() > 0.5, cleared: false });
+              spawnT = (0.56 + api.rng() * 0.24) / api.speed;
+              const r = api.rng();
+              const kind = r < 0.45 ? 'spike' : (r < 0.78 ? 'saw' : 'gate');
+              obstacles.push({ x: w + 28, top: api.rng() > 0.5, kind, cleared: false });
             }
 
-            const speed = 230 * api.speed;
+            const speed = (295 + passed * 10) * api.speed;
             const px = w * 0.24;
 
-            for (let i = spikes.length - 1; i >= 0; i--) {
-              const s = spikes[i];
-              s.x -= speed * dt;
-              if (!s.cleared && s.x < px - 16) {
-                s.cleared = true;
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+              const o = obstacles[i];
+              o.x -= speed * dt;
+              if (!o.cleared && o.x < px - 16) {
+                o.cleared = true;
                 passed++;
-                api.addScore(50);
+                api.addScore(65);
                 api.sfx('blip');
                 if (api.isDocket && passed >= winGoal) api.win();
               }
-              const hitX = Math.abs(s.x - px) < 18;
-              const hitY = s.top ? py < 0.42 : py > 0.58;
+
+              const hitX = Math.abs(o.x - px) < (o.kind === 'saw' ? 20 : 17);
+              let hitY = false;
+              if (o.kind === 'spike') hitY = o.top ? py < 0.44 : py > 0.56;
+              else if (o.kind === 'saw') hitY = o.top ? py < 0.48 : py > 0.52;
+              else if (o.kind === 'gate') hitY = o.top ? py < 0.5 : py > 0.5;
+
               if (hitX && hitY) {
-                dead = true;
-                api.shake();
-                api.sfx('fail');
+                api.fx?.burst(px, py * h, ['#ef4444', '#2dd4bf'], 22, 200);
+                api.fx?.text(px, py * h - 18, 'SHATTERED!', '#ef4444');
                 api.lose();
                 return;
               }
-              if (s.x < -30) spikes.splice(i, 1);
+              if (o.x < -40) obstacles.splice(i, 1);
             }
           },
           draw(ctx, w, h) {
-            ctx.fillStyle = '#0b1020';
+            ctx.fillStyle = '#080c1a';
             ctx.fillRect(0, 0, w, h);
 
             const ceilY = h * 0.2;
@@ -427,27 +531,44 @@
             ctx.fillRect(0, ceilY - 3, w, 3);
             ctx.fillRect(0, floorY, w, 3);
 
-            // Spikes
-            spikes.forEach((s) => {
-              ctx.fillStyle = '#f43f5e';
-              ctx.beginPath();
-              if (s.top) {
-                ctx.moveTo(s.x - 14, ceilY);
-                ctx.lineTo(s.x + 14, ceilY);
-                ctx.lineTo(s.x, ceilY + 42);
+            // Obstacles
+            obstacles.forEach((o) => {
+              if (o.kind === 'spike') {
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                if (o.top) { ctx.moveTo(o.x - 14, ceilY); ctx.lineTo(o.x + 14, ceilY); ctx.lineTo(o.x, ceilY + 46); }
+                else { ctx.moveTo(o.x - 14, floorY); ctx.lineTo(o.x + 14, floorY); ctx.lineTo(o.x, floorY - 46); }
+                ctx.closePath(); ctx.fill();
+              } else if (o.kind === 'saw') {
+                const sy = o.top ? ceilY + 26 : floorY - 26;
+                ctx.save();
+                ctx.translate(o.x, sy);
+                ctx.rotate(rot);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(-16, -16, 32, 32);
+                ctx.rotate(Math.PI / 4);
+                ctx.fillRect(-16, -16, 32, 32);
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
               } else {
-                ctx.moveTo(s.x - 14, floorY);
-                ctx.lineTo(s.x + 14, floorY);
-                ctx.lineTo(s.x, floorY - 42);
+                // Tall plasma gate
+                ctx.fillStyle = '#a855f7';
+                const gh = (floorY - ceilY) * 0.48;
+                ctx.fillRect(o.x - 7, o.top ? ceilY : floorY - gh, 14, gh);
+                ctx.fillStyle = '#f5d0fe';
+                ctx.fillRect(o.x - 2, o.top ? ceilY : floorY - gh, 4, gh);
               }
-              ctx.closePath();
-              ctx.fill();
             });
 
-            // Neon Runner Box
-            const px = w * 0.24;
-            const cy = py * h;
-            ctx.fillStyle = '#2dd4bf';
+            // Runner trail
+            trail.forEach((tr, i) => {
+              ctx.fillStyle = `rgba(45, 212, 191, ${(i / trail.length) * 0.4})`;
+              ctx.fillRect(tr.x - 10, tr.y - 10, 20, 20);
+            });
+
+            const px = w * 0.24, cy = py * h;
+            ctx.fillStyle = api.payoff === 'lose' ? '#ef4444' : '#2dd4bf';
             ctx.fillRect(px - 13, cy - 13, 26, 26);
             ctx.fillStyle = '#042f2e';
             ctx.fillRect(px + 2, cy - 6, 7, 5);
@@ -459,58 +580,69 @@
     },
 
     /* ----------------------------------------------------------------------
-       5. BRICK BLITZ
+       5. BRICK BLITZ (5 Rotating Wave Layouts + Mobile Hold L/R + Debris)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-brick-blitz',
       title: 'BRICK BLITZ',
-      desc: 'Deflect the high-speed plasma ball with your paddle to shatter neon bricks.',
+      desc: 'Deflect the plasma ball to shatter shifting neon brick formations!',
       command: 'SMASH BRICKS!',
-      mobileControl: 'horiz-drag',
-      controlsHint: 'A/D OR DRAG TO MOVE PADDLE',
+      mobileControl: 'hold-lr',
+      controlsHint: 'A/D OR HOLD LEFT/RIGHT HALF TO MOVE PADDLE',
       create(api) {
         const winBricks = api.mode === 'turbo' ? 4 : 3;
         let inited = false;
-        let padX = 0;
-        let padW = 86;
+        let padX = 0, padW = 88, padRecoil = 0;
         let ball = null;
         let bricks = [];
         let broken = 0;
-        let dead = false;
+        let waveIdx = 0;
+        const ballTrail = [];
 
         function buildWave(w) {
           bricks = [];
-          const cols = 6;
-          const margin = 20;
+          const cols = 6, rows = 4, margin = 20;
           const bw = (w - margin * 2 - (cols - 1) * 6) / cols;
           const colors = ['#f43f5e', '#f59e0b', '#2dd4bf', '#38bdf8'];
-          for (let r = 0; r < 4; r++) {
+          const layout = waveIdx % 5; // 0: Full, 1: Checker, 2: Diamond, 3: V-Wing, 4: Fortress
+          for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-              bricks.push({ x: margin + c * (bw + 6), y: 76 + r * 22, w: bw, h: 16, col: colors[r], alive: true });
+              let keep = true;
+              if (layout === 1) keep = (r + c) % 2 === 0;
+              else if (layout === 2) keep = Math.abs(c - 2.5) + Math.abs(r - 1.5) <= 2.6;
+              else if (layout === 3) keep = (c === r || c === cols - 1 - r || r === 0);
+              else if (layout === 4) keep = (r === 0 || r === 3 || c === 0 || c === cols - 1);
+              if (keep) {
+                bricks.push({ x: margin + c * (bw + 6), y: 78 + r * 22, w: bw, h: 16, col: colors[(r + waveIdx) % colors.length], alive: true });
+              }
             }
           }
+          waveIdx++;
         }
 
         function init(w, h) {
           inited = true;
-          padW = Math.min(96, w * 0.26);
+          padW = Math.min(96, w * 0.27);
           padX = (w - padW) / 2;
-          ball = { x: w / 2, y: h - 105, vx: (api.rng() > 0.5 ? 1 : -1) * 165 * api.speed, vy: -215 * api.speed, r: 7 };
+          ball = { x: w / 2, y: h - 108, vx: (api.rng() > 0.5 ? 1 : -1) * 170 * api.speed, vy: -225 * api.speed, r: 7 };
           buildWave(w);
         }
 
         return {
           update(dt, inp, w, h) {
             if (!inited) init(w, h);
-            if (dead) return;
+            padRecoil = Math.max(0, padRecoil - dt * 24);
+            if (api.payoff) return;
 
-            if (inp.left) padX -= 310 * dt;
-            if (inp.right) padX += 310 * dt;
+            if (inp.left) padX -= 330 * dt;
+            if (inp.right) padX += 330 * dt;
             if (inp.dragDeltaX) padX += inp.dragDeltaX * 1.15;
             padX = clamp(padX, 8, w - padW - 8);
 
             ball.x += ball.vx * dt;
             ball.y += ball.vy * dt;
+            ballTrail.push({ x: ball.x, y: ball.y });
+            if (ballTrail.length > 8) ballTrail.shift();
 
             if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); api.sfx('blip'); }
             if (ball.x > w - ball.r) { ball.x = w - ball.r; ball.vx = -Math.abs(ball.vx); api.sfx('blip'); }
@@ -519,9 +651,11 @@
             const padY = h - 72;
             if (ball.vy > 0 && ball.y + ball.r >= padY && ball.y - ball.r <= padY + 14 && ball.x >= padX - 4 && ball.x <= padX + padW + 4) {
               const offset = ((ball.x - (padX + padW / 2)) / (padW / 2));
-              ball.vx = offset * 240 * api.speed;
+              ball.vx = offset * 245 * api.speed;
               ball.vy = -Math.abs(ball.vy) * 1.03;
               ball.y = padY - ball.r;
+              padRecoil = 5;
+              api.fx?.burst(ball.x, padY, '#2dd4bf', 8, 110);
               api.sfx('jump');
             }
 
@@ -535,17 +669,19 @@
                 broken++;
                 ball.vy *= -1;
                 api.addScore(60);
+                api.fx?.burst(b.x + b.w / 2, b.y + b.h / 2, b.col, 12, 160);
                 api.sfx('score');
                 if (api.isDocket && broken >= winBricks) api.win();
               }
             });
 
-            if (aliveCount === 0) buildWave(w);
+            if (aliveCount === 0) {
+              api.fx?.text(w / 2, h / 2, `WAVE ${waveIdx + 1}!`, '#fbbf24');
+              buildWave(w);
+            }
 
             if (ball.y > h - 38) {
-              dead = true;
-              api.shake();
-              api.sfx('fail');
+              api.fx?.burst(ball.x, h - 42, '#ef4444', 18, 160);
               api.lose();
             }
           },
@@ -558,17 +694,22 @@
               if (!b.alive) return;
               ctx.fillStyle = b.col;
               ctx.fillRect(b.x, b.y, b.w, b.h);
-              ctx.fillStyle = 'rgba(255,255,255,0.28)';
+              ctx.fillStyle = 'rgba(255,255,255,0.3)';
               ctx.fillRect(b.x, b.y, b.w, 3);
             });
 
             ctx.fillStyle = '#2dd4bf';
-            ctx.fillRect(padX, h - 72, padW, 12);
+            ctx.fillRect(padX, h - 72 + padRecoil, padW, 12);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(padX + 6, h - 72 + padRecoil, padW - 12, 3);
+
+            ballTrail.forEach((bt, i) => {
+              ctx.fillStyle = `rgba(254, 240, 138, ${(i / ballTrail.length) * 0.45})`;
+              ctx.beginPath(); ctx.arc(bt.x, bt.y, ball.r * 0.8, 0, Math.PI * 2); ctx.fill();
+            });
 
             ctx.fillStyle = '#fef08a';
-            ctx.beginPath();
-            ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
 
             if (api.isDocket) drawGoalBadge(ctx, w, `BRICKS ${broken}/${winBricks}`, '#f59e0b');
           }
@@ -577,62 +718,74 @@
     },
 
     /* ----------------------------------------------------------------------
-       6. PULSE DODGE
+       6. PULSE DODGE (Faster + Points ONLY from collecting spawned cores!)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-pulse-dodge',
       title: 'PULSE DODGE',
-      desc: 'Read the telegraph laser warnings and dash into a safe lane before the beam fires.',
-      command: 'DODGE BEAMS!',
+      desc: 'Dash between laser lanes and grab spawning gold cores—only cores score points!',
+      command: 'GRAB CORES!',
       mobileControl: 'tap-zones',
-      controlsHint: 'A/D OR TAP LEFT/RIGHT TO CHANGE LANE',
+      controlsHint: 'A/D OR TAP LEFT/RIGHT TO DODGE & COLLECT CORES',
       create(api) {
         const lanes = 5;
         let lane = 2;
+        let visualLane = 2;
         let dangerLanes = [];
-        let timer = 0.9 / api.speed;
+        let timer = 0.68 / api.speed;
         let firing = 0;
-        let waves = 0;
-        let dead = false;
-        const goalWaves = api.mode === 'turbo' ? 3 : 2;
+        let coreLane = 1;
+        let collected = 0;
+        const goalCores = api.mode === 'turbo' ? 3 : 2;
 
         function queueWave() {
           dangerLanes = [];
           const safe1 = Math.floor(api.rng() * lanes);
-          const safe2 = api.mode === 'turbo' ? safe1 : (safe1 + 1 + Math.floor(api.rng() * (lanes - 1))) % lanes;
+          const safe2 = (safe1 + 1 + Math.floor(api.rng() * (lanes - 1))) % lanes;
           for (let i = 0; i < lanes; i++) {
             if (i !== safe1 && i !== safe2) dangerLanes.push(i);
           }
-          timer = (api.mode === 'turbo' ? 0.68 : 0.92) / Math.max(0.85, api.speed * 0.78);
+          // Spawn collectible core in a safe lane different from current lane when possible
+          coreLane = safe1 === lane ? safe2 : safe1;
+          timer = (api.mode === 'turbo' ? 0.52 : 0.68) / Math.max(0.85, api.speed * 0.8);
         }
         queueWave();
 
         return {
-          update(dt, inp) {
-            if (dead) return;
+          update(dt, inp, w, h) {
+            visualLane += (lane - visualLane) * Math.min(1, dt * 22);
+            if (api.payoff) return;
+
             if (inp.leftJustPressed) { lane = Math.max(0, lane - 1); api.sfx('blip'); }
             if (inp.rightJustPressed) { lane = Math.min(lanes - 1, lane + 1); api.sfx('blip'); }
+
+            const lw = w / lanes;
+            const py = h - 92;
+
+            // Collect core on touch -> ONLY way to earn points!
+            if (coreLane >= 0 && lane === coreLane) {
+              const cx = coreLane * lw + lw / 2;
+              coreLane = -1;
+              collected++;
+              api.addScore(120);
+              api.fx?.burst(cx, py, '#facc15', 16, 150);
+              api.fx?.text(cx, py - 24, '+120!', '#facc15');
+              api.sfx('score');
+              if (api.isDocket && collected >= goalCores) { api.win(); return; }
+            }
 
             if (firing > 0) {
               firing -= dt;
               if (dangerLanes.includes(lane)) {
-                dead = true;
-                api.shake();
-                api.sfx('fail');
+                api.fx?.burst(visualLane * lw + lw / 2, py, '#ef4444', 24, 210);
                 api.lose();
                 return;
               }
-              if (firing <= 0) {
-                waves++;
-                api.addScore(100);
-                api.sfx('score');
-                if (api.isDocket && waves >= goalWaves) { api.win(); return; }
-                queueWave();
-              }
+              if (firing <= 0) queueWave();
             } else {
               timer -= dt;
               if (timer <= 0) {
-                firing = 0.24;
+                firing = 0.22;
                 api.sfx('slam');
                 api.shake();
               }
@@ -644,17 +797,17 @@
 
             const lw = w / lanes;
             for (let i = 0; i < lanes; i++) {
-              ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+              ctx.strokeStyle = 'rgba(148,163,184,0.14)';
               ctx.strokeRect(i * lw, 0, lw, h);
 
               if (dangerLanes.includes(i)) {
                 if (firing > 0) {
-                  ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+                  ctx.fillStyle = 'rgba(239, 68, 68, 0.88)';
                   ctx.fillRect(i * lw + 4, 0, lw - 8, h);
                   ctx.fillStyle = '#ffffff';
                   ctx.fillRect(i * lw + lw * 0.35, 0, lw * 0.3, h);
                 } else {
-                  const pulse = 0.18 + Math.abs(Math.sin(timer * 14)) * 0.22;
+                  const pulse = 0.18 + Math.abs(Math.sin(timer * 18)) * 0.26;
                   ctx.fillStyle = `rgba(245, 158, 11, ${pulse})`;
                   ctx.fillRect(i * lw + 2, 0, lw - 4, h);
                   drawCenterText(ctx, '!', i * lw + lw / 2, 108, 'bold 28px "Silkscreen", monospace', '#fbbf24');
@@ -662,21 +815,31 @@
               }
             }
 
-            const px = lane * lw + lw / 2;
             const py = h - 92;
-            ctx.fillStyle = '#2dd4bf';
+            // Collectible gold core
+            if (coreLane >= 0) {
+              const cx = coreLane * lw + lw / 2;
+              const bob = Math.sin(performance.now() * 0.01) * 5;
+              ctx.fillStyle = '#facc15';
+              ctx.beginPath(); ctx.arc(cx, py + bob, 13, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+              drawCenterText(ctx, '★', cx, py + bob + 6, 'bold 14px monospace', '#0f172a');
+            }
+
+            const px = visualLane * lw + lw / 2;
+            ctx.fillStyle = api.payoff === 'lose' ? '#ef4444' : '#2dd4bf';
             ctx.fillRect(px - 16, py - 16, 32, 32);
             ctx.fillStyle = '#f8fafc';
             ctx.fillRect(px - 8, py - 8, 16, 8);
 
-            if (api.isDocket) drawGoalBadge(ctx, w, `WAVES ${waves}/${goalWaves}`, '#ef4444');
+            drawGoalBadge(ctx, w, api.isDocket ? `CORES ${collected}/${goalCores}` : 'GRAB ★ CORES!', '#facc15');
           }
         };
       }
     },
 
     /* ----------------------------------------------------------------------
-       7. POP SNIPE
+       7. POP SNIPE (Bobbing balloons, strings, pop confetti & bomb blast)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-pop-snipe',
@@ -687,26 +850,19 @@
       controlsHint: 'SPACE / TAP WHEN CROSSHAIR HITS TARGET',
       create(api) {
         const goal = api.mode === 'turbo' ? 3 : 2;
-        let aimX = 0.5;
-        let aimDir = 1;
-        let targets = [];
-        let hits = 0;
-        let flash = 0;
-        let dead = false;
-
-        function spawnTargets() {
-          targets = [
-            { x: 0.2 + api.rng() * 0.6, y: 0.48, r: 24, bomb: false, vx: (api.rng() - 0.5) * 0.35 },
-            { x: 0.2 + api.rng() * 0.6, y: 0.48, r: 22, bomb: false, vx: (api.rng() - 0.5) * 0.35 },
-            { x: 0.2 + api.rng() * 0.6, y: 0.48, r: 20, bomb: true, vx: (api.rng() - 0.5) * 0.3 }
-          ];
-        }
-        spawnTargets();
+        let aimX = 0.5, aimDir = 1, hits = 0, flash = 0, tClock = 0;
+        let targets = [
+          { x: 0.25, y: 0.48, r: 23, bomb: false, vx: 0.24, ph: 0 },
+          { x: 0.68, y: 0.48, r: 22, bomb: false, vx: -0.26, ph: 2 },
+          { x: 0.48, y: 0.48, r: 20, bomb: true, vx: 0.2, ph: 4 }
+        ];
 
         return {
           update(dt, inp, w, h) {
-            if (dead) return;
+            tClock += dt * 4;
             flash = Math.max(0, flash - dt * 5);
+            if (api.payoff) return;
+
             aimX += aimDir * 0.72 * api.speed * dt;
             if (inp.left) aimX -= 0.45 * dt;
             if (inp.right) aimX += 0.45 * dt;
@@ -726,28 +882,29 @@
 
               for (let i = targets.length - 1; i >= 0; i--) {
                 const t = targets[i];
-                const dist = Math.hypot(t.x * w - shotX, t.y * h - shotY);
-                if (dist <= t.r + 14) {
+                const ty = t.y * h + Math.sin(tClock + t.ph) * 10;
+                if (Math.hypot(t.x * w - shotX, ty - shotY) <= t.r + 14) {
                   if (t.bomb) {
-                    dead = true;
-                    api.shake();
-                    api.sfx('fail');
+                    api.fx?.burst(t.x * w, ty, ['#ef4444', '#facc15', '#ffffff'], 28, 220);
+                    api.fx?.ring(t.x * w, ty, '#ef4444', 76);
                     api.lose();
                     return;
                   }
                   hitTarget = true;
                   hits++;
                   api.addScore(100);
+                  api.fx?.burst(t.x * w, ty, ['#2dd4bf', '#ffffff', '#f43f5e'], 16, 170);
+                  api.fx?.text(t.x * w, ty - 16, 'POP!', '#2dd4bf');
                   api.sfx('score');
                   targets.splice(i, 1);
-                  targets.push({ x: 0.18 + api.rng() * 0.64, y: 0.48, r: 22, bomb: false, vx: (api.rng() - 0.5) * 0.42 });
+                  targets.push({ x: 0.18 + api.rng() * 0.64, y: 0.48, r: 22, bomb: false, vx: (api.rng() - 0.5) * 0.42, ph: api.rng() * 6 });
                   if (api.isDocket && hits >= goal) api.win();
                   break;
                 }
               }
               if (!hitTarget) {
                 api.sfx('hit');
-                if (!api.isDocket) { dead = true; api.lose(); }
+                if (!api.isDocket) api.lose();
               }
             }
           },
@@ -755,16 +912,22 @@
             ctx.fillStyle = '#0e172a';
             ctx.fillRect(0, 0, w, h);
 
-            // Range rail
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(0, h * 0.48 - 2, w, 4);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, h * 0.48 - 3, w, 6);
 
             targets.forEach((t) => {
               const tx = t.x * w;
-              const ty = t.y * h;
+              const ty = t.y * h + Math.sin(tClock + t.ph) * 10;
+              // String
+              ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.moveTo(tx, ty + t.r); ctx.lineTo(tx, ty + t.r + 22); ctx.stroke();
+
               if (t.bomb) {
                 ctx.fillStyle = '#ef4444';
                 ctx.beginPath(); ctx.arc(tx, ty, t.r, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(tx - 2, ty - t.r - 6, 4, 8);
                 drawCenterText(ctx, 'X', tx, ty + 8, 'bold 20px "Silkscreen", monospace', '#ffffff');
               } else {
                 ctx.fillStyle = '#2dd4bf';
@@ -776,15 +939,14 @@
               }
             });
 
-            // Crosshair
-            const cx = aimX * w;
-            const cy = h * 0.48;
-            ctx.strokeStyle = flash > 0 ? '#fef08a' : '#fbbf24';
+            const cx = aimX * w, cy = h * 0.48;
+            const cr = flash > 0 ? 24 : 18;
+            ctx.strokeStyle = flash > 0 ? '#ffffff' : '#fbbf24';
             ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-            ctx.moveTo(cx - 26, cy); ctx.lineTo(cx + 26, cy);
-            ctx.moveTo(cx, cy - 26); ctx.lineTo(cx, cy + 26);
+            ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+            ctx.moveTo(cx - cr - 8, cy); ctx.lineTo(cx + cr + 8, cy);
+            ctx.moveTo(cx, cy - cr - 8); ctx.lineTo(cx, cy + cr + 8);
             ctx.stroke();
 
             if (api.isDocket) drawGoalBadge(ctx, w, `HITS ${hits}/${goal}`, '#fbbf24');
@@ -794,7 +956,7 @@
     },
 
     /* ----------------------------------------------------------------------
-       8. NEON SIMON
+       8. NEON SIMON (Neon bloom, press ripples & win/fail FX)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-neon-simon',
@@ -811,18 +973,12 @@
           { key: 'S', col: '#eab308', lit: '#fef08a' }
         ];
         const initLen = api.isDocket ? (api.mode === 'turbo' ? 4 : 3) : 2;
-        const seq = [];
-        for (let i = 0; i < initLen; i++) seq.push(Math.floor(api.rng() * 4));
-
-        let phase = 'show'; // 'show' | 'input' | 'dead'
-        let showIdx = 0;
-        let showTimer = 0.35;
-        let activeLit = -1;
-        let inputIdx = 0;
+        const seq = Array.from({ length: initLen }, () => Math.floor(api.rng() * 4));
+        let phase = 'show', showIdx = 0, showTimer = 0.35, activeLit = -1, inputIdx = 0;
 
         return {
           update(dt, inp, w, h) {
-            if (phase === 'dead') return;
+            if (api.payoff) return;
 
             if (phase === 'show') {
               showTimer -= dt;
@@ -848,35 +1004,30 @@
             else if (inp.leftJustPressed && !inp.pointerJustDown) picked = 2;
             else if (inp.downJustPressed) picked = 3;
             else if (inp.pointerJustDown) {
-              const rightHalf = inp.pointerX >= 0.5;
-              const botHalf = inp.pointerY >= 0.52;
-              if (!rightHalf && !botHalf) picked = 0;
-              else if (rightHalf && !botHalf) picked = 1;
-              else if (!rightHalf && botHalf) picked = 2;
-              else picked = 3;
+              const r = inp.pointerX >= 0.5, b = inp.pointerY >= 0.52;
+              picked = !r && !b ? 0 : (r && !b ? 1 : (!r && b ? 2 : 3));
             }
 
             if (picked >= 0) {
               activeLit = picked;
               setTimeout(() => { if (activeLit === picked) activeLit = -1; }, 140);
+              const px = (picked % 2 === 0 ? w * 0.35 : w * 0.65);
+              const py = (picked < 2 ? h * 0.4 : h * 0.65);
+
               if (picked === seq[inputIdx]) {
                 inputIdx++;
                 api.addScore(50);
+                api.fx?.ring(px, py, pads[picked].lit, 54);
                 api.sfx('score');
                 if (inputIdx >= seq.length) {
-                  if (api.isDocket) {
-                    api.win();
-                  } else {
+                  if (api.isDocket) api.win();
+                  else {
                     seq.push(Math.floor(api.rng() * 4));
-                    phase = 'show';
-                    showIdx = 0;
-                    showTimer = 0.45;
+                    phase = 'show'; showIdx = 0; showTimer = 0.45;
                   }
                 }
               } else {
-                phase = 'dead';
-                api.shake();
-                api.sfx('fail');
+                api.fx?.burst(px, py, '#ef4444', 20, 170);
                 api.lose();
               }
             }
@@ -885,26 +1036,22 @@
             ctx.fillStyle = '#090d16';
             ctx.fillRect(0, 0, w, h);
 
-            const boxW = Math.min(115, w * 0.34);
-            const boxH = Math.min(92, h * 0.25);
-            const gap = 12;
-            const startX = w / 2 - boxW - gap / 2;
-            const startY = h / 2 - boxH - gap / 2 + 12;
-
+            const boxW = Math.min(115, w * 0.34), boxH = Math.min(92, h * 0.25), gap = 12;
+            const startX = w / 2 - boxW - gap / 2, startY = h / 2 - boxH - gap / 2 + 12;
             const coords = [
-              [startX, startY],
-              [startX + boxW + gap, startY],
-              [startX, startY + boxH + gap],
-              [startX + boxW + gap, startY + boxH + gap]
+              [startX, startY], [startX + boxW + gap, startY],
+              [startX, startY + boxH + gap], [startX + boxW + gap, startY + boxH + gap]
             ];
 
             pads.forEach((p, idx) => {
               const [x, y] = coords[idx];
               const isLit = activeLit === idx;
+              ctx.save();
+              if (isLit) { ctx.shadowColor = p.lit; ctx.shadowBlur = 18; }
               ctx.fillStyle = isLit ? p.lit : p.col;
-              ctx.globalAlpha = isLit ? 1 : 0.52;
+              ctx.globalAlpha = isLit ? 1 : 0.48;
               ctx.fillRect(x, y, boxW, boxH);
-              ctx.globalAlpha = 1;
+              ctx.restore();
               ctx.strokeStyle = isLit ? '#ffffff' : '#0f172a';
               ctx.lineWidth = isLit ? 4 : 2;
               ctx.strokeRect(x, y, boxW, boxH);
@@ -918,118 +1065,174 @@
     },
 
     /* ----------------------------------------------------------------------
-       9. DROP MERGE
+       9. 2048 CLASH (Full 4x4 2048 Clone • Docket Goal: Reach 64 Tile!)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-drop-merge',
-      title: 'DROP MERGE',
-      desc: 'Drop matching numbered neon blocks onto each other to trigger double-up chain merges.',
-      command: 'MERGE 2!',
+      title: '2048 CLASH',
+      desc: 'Slide and merge matching tiles on a 4×4 neon grid—hit the 64 tile to clear Rocket Docket!',
+      command: 'REACH 64!',
       mobileControl: 'tap-anywhere',
-      controlsHint: 'A/D CHOOSE LANE • SPACE / TAP TO DROP',
+      controlsHint: 'W/A/S/D OR TAP ON-SCREEN ARROWS TO SLIDE TILES',
       create(api) {
-        const cols = 4;
-        const maxRows = 5;
-        const grid = Array.from({ length: cols }, () => []);
-        // Seed 2 starter blocks for immediate merge fun
-        grid[1].push(2);
-        grid[2].push(4);
+        const size = 4;
+        const grid = Array.from({ length: size }, () => Array(size).fill(0));
+        const popScale = Array.from({ length: size }, () => Array(size).fill(1));
+        const colors = {
+          2: '#38bdf8', 4: '#2dd4bf', 8: '#22c55e', 16: '#eab308',
+          32: '#f97316', 64: '#f43f5e', 128: '#a855f7', 256: '#ec4899', 512: '#facc15', 1024: '#ffffff', 2048: '#fef08a'
+        };
 
-        let curCol = 1;
-        let curVal = 2;
-        let merges = 0;
-        let dead = false;
-        const goalMerges = api.mode === 'turbo' ? 3 : 2;
-        const valColors = { 2: '#38bdf8', 4: '#2dd4bf', 8: '#22c55e', 16: '#eab308', 32: '#f97316', 64: '#f43f5e', 128: '#a855f7' };
-
-        function nextTile() {
-          const choices = [2, 2, 4, 4, 8];
-          curVal = choices[Math.floor(api.rng() * choices.length)];
+        function spawnTile(forcedVal) {
+          const empty = [];
+          for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (grid[r][c] === 0) empty.push([r, c]);
+          if (!empty.length) return false;
+          const [r, c] = empty[Math.floor(api.rng() * empty.length)];
+          grid[r][c] = forcedVal || (api.rng() < 0.85 ? 2 : 4);
+          popScale[r][c] = 1.35;
+          return true;
         }
 
-        function dropInto(c) {
-          const stack = grid[c];
-          stack.push(curVal);
-          let mergedNow = false;
-          while (stack.length >= 2 && stack[stack.length - 1] === stack[stack.length - 2]) {
-            const v = stack.pop() * 2;
-            stack[stack.length - 1] = v;
-            merges++;
-            mergedNow = true;
-            api.addScore(v * 25);
-          }
-          if (mergedNow) api.sfx('score');
-          else api.sfx('blip');
+        // Seed Docket with 16 + 16 + 8 + 8 so hitting 64 is fast & punchy!
+        if (api.isDocket) {
+          spawnTile(16); spawnTile(16); spawnTile(8); spawnTile(8);
+        } else {
+          spawnTile(2); spawnTile(2);
+        }
 
-          if (stack.length > maxRows) {
-            dead = true;
-            api.shake();
-            api.sfx('fail');
-            api.lose();
-            return;
+        function slideLine(line) {
+          const nonZero = line.filter((v) => v !== 0);
+          const merged = [];
+          let gained = 0;
+          for (let i = 0; i < nonZero.length; i++) {
+            if (nonZero[i] === nonZero[i + 1]) {
+              const nv = nonZero[i] * 2;
+              merged.push(nv);
+              gained += nv;
+              i++;
+            } else {
+              merged.push(nonZero[i]);
+            }
           }
-          if (api.isDocket && merges >= goalMerges) { api.win(); return; }
-          nextTile();
+          while (merged.length < size) merged.push(0);
+          return { out: merged, gained };
+        }
+
+        function canMove() {
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (grid[r][c] === 0) return true;
+              if (c < size - 1 && grid[r][c] === grid[r][c + 1]) return true;
+              if (r < size - 1 && grid[r][c] === grid[r + 1][c]) return true;
+            }
+          }
+          return false;
+        }
+
+        function move(dir, w, h) {
+          let moved = false;
+          let totalGain = 0;
+          let maxTile = 0;
+
+          for (let i = 0; i < size; i++) {
+            let line = [];
+            for (let j = 0; j < size; j++) {
+              if (dir === 'left') line.push(grid[i][j]);
+              else if (dir === 'right') line.push(grid[i][size - 1 - j]);
+              else if (dir === 'up') line.push(grid[j][i]);
+              else line.push(grid[size - 1 - j][i]);
+            }
+            const { out, gained } = slideLine(line);
+            totalGain += gained;
+            for (let j = 0; j < size; j++) {
+              const r = dir === 'left' || dir === 'right' ? i : (dir === 'up' ? j : size - 1 - j);
+              const c = dir === 'up' || dir === 'down' ? i : (dir === 'left' ? j : size - 1 - j);
+              if (grid[r][c] !== out[j]) moved = true;
+              if (out[j] > grid[r][c] && out[j] > 0) popScale[r][c] = 1.3;
+              grid[r][c] = out[j];
+              if (out[j] > maxTile) maxTile = out[j];
+            }
+          }
+
+          if (moved) {
+            spawnTile();
+            if (totalGain > 0) {
+              api.addScore(totalGain);
+              api.fx?.text(w / 2, 102, `+${totalGain}`, '#facc15');
+              api.sfx('score');
+            } else {
+              api.sfx('blip');
+            }
+            if (api.isDocket && maxTile >= 64) {
+              api.win();
+              return;
+            }
+            if (!canMove()) api.lose();
+          }
         }
 
         return {
-          update(dt, inp, w) {
-            if (dead) return;
-            if (inp.leftJustPressed) curCol = Math.max(0, curCol - 1);
-            if (inp.rightJustPressed) curCol = Math.min(cols - 1, curCol + 1);
-
-            if (inp.pointerJustDown) {
-              const pad = Math.max(24, (w - 260) / 2);
-              const boardW = w - pad * 2;
-              const tappedCol = clamp(Math.floor(((inp.pointerX * w) - pad) / (boardW / cols)), 0, cols - 1);
-              curCol = tappedCol;
-              dropInto(curCol);
-            } else if (inp.actionJustPressed) {
-              dropInto(curCol);
+          update(dt, inp, w, h) {
+            for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+              popScale[r][c] += (1 - popScale[r][c]) * Math.min(1, dt * 14);
             }
+            if (api.payoff) return;
+
+            let dir = null;
+            if (inp.leftJustPressed) dir = 'left';
+            else if (inp.rightJustPressed) dir = 'right';
+            else if (inp.upJustPressed) dir = 'up';
+            else if (inp.downJustPressed) dir = 'down';
+            else if (inp.pointerJustDown) {
+              // Tap-only 4-direction controls (zero swipe/drag!)
+              const dx = inp.pointerX - 0.5;
+              const dy = inp.pointerY - 0.52;
+              if (Math.abs(dx) > Math.abs(dy)) dir = dx < 0 ? 'left' : 'right';
+              else dir = dy < 0 ? 'up' : 'down';
+            }
+
+            if (dir) move(dir, w, h);
           },
           draw(ctx, w, h) {
             ctx.fillStyle = '#0b101d';
             ctx.fillRect(0, 0, w, h);
 
-            const boardW = Math.min(264, w - 40);
-            const startX = (w - boardW) / 2;
-            const colW = boardW / cols;
-            const cellH = 36;
-            const bottomY = h - 68;
+            const boardSize = Math.min(236, w - 48, h - 160);
+            const sx = (w - boardSize) / 2;
+            const sy = 86;
+            const gap = 6;
+            const cell = (boardSize - gap * (size + 1)) / size;
 
-            // Columns
-            for (let c = 0; c < cols; c++) {
-              ctx.fillStyle = c === curCol ? 'rgba(45, 212, 191, 0.12)' : 'rgba(30, 41, 59, 0.45)';
-              ctx.fillRect(startX + c * colW + 3, bottomY - maxRows * cellH, colW - 6, maxRows * cellH);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(sx, sy, boardSize, boardSize);
 
-              grid[c].forEach((val, r) => {
-                const bx = startX + c * colW + 6;
-                const by = bottomY - (r + 1) * cellH + 3;
-                ctx.fillStyle = valColors[val] || '#ec4899';
-                ctx.fillRect(bx, by, colW - 12, cellH - 6);
-                drawCenterText(ctx, String(val), bx + (colW - 12) / 2, by + 22, 'bold 22px "Jersey 10", monospace', '#0f172a');
-              });
+            let bestTile = 0;
+            for (let r = 0; r < size; r++) {
+              for (let c = 0; c < size; c++) {
+                const v = grid[r][c];
+                if (v > bestTile) bestTile = v;
+                const cx = sx + gap + c * (cell + gap) + cell / 2;
+                const cy = sy + gap + r * (cell + gap) + cell / 2;
+                const sc = popScale[r][c];
+                const dw = cell * sc, dh = cell * sc;
+
+                ctx.fillStyle = v ? (colors[v] || '#f43f5e') : '#0f172a';
+                ctx.fillRect(cx - dw / 2, cy - dh / 2, dw, dh);
+                if (v) {
+                  drawCenterText(ctx, String(v), cx, cy + 8, 'bold 22px "Jersey 10", monospace', '#0f172a');
+                }
+              }
             }
 
-            // Active hovering block at top
-            const hx = startX + curCol * colW + 6;
-            const hy = bottomY - maxRows * cellH - 42;
-            ctx.fillStyle = valColors[curVal] || '#38bdf8';
-            ctx.fillRect(hx, hy, colW - 12, 30);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(hx, hy, colW - 12, 30);
-            drawCenterText(ctx, String(curVal), hx + (colW - 12) / 2, hy + 22, 'bold 22px "Jersey 10", monospace', '#0f172a');
-
-            if (api.isDocket) drawGoalBadge(ctx, w, `MERGES ${merges}/${goalMerges}`, '#2dd4bf');
+            drawCenterText(ctx, 'TAP TOP / BOTTOM / LEFT / RIGHT TO SLIDE', w / 2, sy + boardSize + 24, 'bold 9px "Silkscreen", monospace', '#94a3b8');
+            drawGoalBadge(ctx, w, api.isDocket ? `MAX TILE: ${bestTile} / 64` : `BEST TILE: ${bestTile}`, bestTile >= 64 ? '#4ade80' : '#2dd4bf');
           }
         };
       }
     },
 
     /* ----------------------------------------------------------------------
-       10. COLOR CLASH
+       10. COLOR CLASH (Card-flip animation + paint splatter win/fail FX)
        ---------------------------------------------------------------------- */
     {
       id: 'p01-color-clash',
@@ -1046,35 +1249,27 @@
           { name: 'GOLD', hex: '#eab308' }
         ];
         const goal = api.mode === 'turbo' ? 3 : 2;
-        let wordIdx = 0;
-        let inkIdx = 1;
-        let leftOption = 0;
-        let rightOption = 1;
-        let streak = 0;
-        let roundTimer = 2.6;
-        let dead = false;
+        let wordIdx = 0, inkIdx = 1, leftOption = 0, rightOption = 1;
+        let streak = 0, roundTimer = 2.6, flipScale = 0;
 
         function nextCard() {
           inkIdx = Math.floor(api.rng() * palette.length);
           wordIdx = (inkIdx + 1 + Math.floor(api.rng() * (palette.length - 1))) % palette.length;
-          const decoy = wordIdx;
-          if (api.rng() > 0.5) { leftOption = inkIdx; rightOption = decoy; }
-          else { leftOption = decoy; rightOption = inkIdx; }
+          if (api.rng() > 0.5) { leftOption = inkIdx; rightOption = wordIdx; }
+          else { leftOption = wordIdx; rightOption = inkIdx; }
           roundTimer = Math.max(1.15, (2.6 - streak * 0.12) / api.speed);
+          flipScale = 0.05;
         }
         nextCard();
 
         return {
-          update(dt, inp) {
-            if (dead) return;
+          update(dt, inp, w, h) {
+            flipScale = Math.min(1, flipScale + dt * 7);
+            if (api.payoff) return;
+
             if (!api.isDocket) {
               roundTimer -= dt;
-              if (roundTimer <= 0) {
-                dead = true;
-                api.sfx('fail');
-                api.lose();
-                return;
-              }
+              if (roundTimer <= 0) { api.lose(); return; }
             }
 
             let pick = -1;
@@ -1085,13 +1280,13 @@
               if (pick === inkIdx) {
                 streak++;
                 api.addScore(100);
+                api.fx?.burst(w / 2, h * 0.42, palette[inkIdx].hex, 16, 170);
                 api.sfx('score');
                 if (api.isDocket && streak >= goal) api.win();
                 else nextCard();
               } else {
-                dead = true;
-                api.shake();
-                api.sfx('fail');
+                api.fx?.burst(w / 2, h * 0.42, '#ef4444', 20, 170);
+                api.fx?.text(w / 2, h * 0.42, 'WRONG INK!', '#ef4444');
                 api.lose();
               }
             }
@@ -1102,15 +1297,14 @@
 
             drawGoalBadge(ctx, w, api.isDocket ? `INK MATCH ${streak}/${goal}` : 'PICK THE INK COLOR!', '#fbbf24');
 
-            // Big Stroop word painted in tricky ink
-            drawCenterText(ctx, palette[wordIdx].name, w / 2, h * 0.44, 'bold 58px "Jersey 10", monospace', palette[inkIdx].hex);
+            ctx.save();
+            ctx.translate(w / 2, h * 0.42);
+            ctx.scale(flipScale, 1);
+            drawCenterText(ctx, palette[wordIdx].name, 0, 18, 'bold 58px "Jersey 10", monospace', palette[inkIdx].hex);
+            ctx.restore();
 
-            // Left & Right answer cards
-            const bw = Math.min(130, w * 0.38);
-            const bh = 54;
-            const y = h * 0.62;
-            const lx = w / 2 - bw - 12;
-            const rx = w / 2 + 12;
+            const bw = Math.min(130, w * 0.38), bh = 54, y = h * 0.62;
+            const lx = w / 2 - bw - 12, rx = w / 2 + 12;
 
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(lx, y, bw, bh);
