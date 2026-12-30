@@ -1,8 +1,8 @@
 /* ==========================================================================
    DEWEY'S ALT-TAB ARCADE — CORE RUNTIME ENGINE (arcade-core.js)
-   Payoff Phase (0.75s / 0.45s) • Shared FX & Particles • Mobile Tap/Hold •
-   Full Stats & Shop Thumbnails • 9+1 Pack Rocket/Turbo Docket Cadence •
-   Custom Boss Routing (P01 Arcade Core + Fallback) • Games Tab Single-Game Loop
+   Payoff Phase (0.75s / 0.45s • 1.5s Boss Victory) • Shared FX & Particles •
+   Mobile Tap/Hold • Full Stats & Shop Thumbnails • 9+1 Pack Rocket/Turbo Docket •
+   Custom Boss Routing (P01 Arcade Core + Fallback) • Boss Win Fix & Thumbnails
    ========================================================================== */
 
 (function () {
@@ -377,6 +377,7 @@
     activeFx: createFxHelper(),
     payoffState: null, // null | 'win' | 'lose'
     payoffTimer: 0,
+    bossWon: false,
     bossDefeated: false,
     score: 0,
     gameOver: false,
@@ -567,6 +568,17 @@
   }
 
   function drawFallbackThumb(ctx, w, h, game) {
+    if (game.isBoss && window.PixelStudio) {
+      ctx.fillStyle = '#090d1a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 34, 0.4, Math.PI * 1.7);
+      ctx.stroke();
+      window.PixelStudio.drawCharacter(ctx, 'professor', window.PixelStudio.getState().professor, w / 2, h * 0.88, 1.35, { mood: 'coldcall', noShadow: true });
+      return;
+    }
     ctx.fillStyle = game.isBoss ? '#230b18' : '#0f172a';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = game.isBoss ? '#f43f5e' : (game.accent || '#2dd4bf');
@@ -736,6 +748,7 @@
     runtime.payoffState = null;
     runtime.payoffTimer = 0;
     runtime.activeFx = createFxHelper();
+    runtime.bossWon = false;
     runtime.bossDefeated = false;
     runtime.activeBossEngine = null;
     runtime.activeInstance = null;
@@ -800,6 +813,7 @@
   }
 
   function handleBossVictory(bossCfg) {
+    runtime.bossWon = true;
     const fromDocket = runtime.launchSource === 'rocket_docket' || runtime.launchSource === 'turbo_docket';
     if (fromDocket) {
       const xp = (window.DeweyBossRegistry && window.DeweyBossRegistry.UNIFORM_BOSS_XP) || 250;
@@ -813,14 +827,12 @@
         toast(`UNLOCKED: ${bossCfg.unlock.name}!`);
       }
       persistSave();
-      runtime.payoffState = 'win';
-      runtime.payoffTimer = runtime.mode === 'turbo' ? 0.45 : 0.75;
     } else {
-      sfx('win');
       toast(`${bossCfg.title} CLEARED! (BEAT IN DOCKET FOR XP)`);
-      runtime.gameOver = true;
-      runtime.gameOverLock = 0.8;
     }
+    sfx('win');
+    runtime.payoffState = 'win';
+    runtime.payoffTimer = 1.5; // 2x longer exaggerated boss victory payoff!
   }
 
   function handleBossDefeat(bossCfg) {
@@ -1059,7 +1071,6 @@
       return;
     }
 
-    // Pause countdown while win/loss payoff animation plays!
     if (runtime.payoffTimer > 0) return;
 
     if (!d.isBoss) {
@@ -1645,7 +1656,7 @@
       if (e.code === 'Space') {
         e.preventDefault();
         if (runtime.gameOver && runtime.mode === 'regular') { if (runtime.gameOverLock <= 0) startCurrentGameInstance(true); return; }
-        if (runtime.activeBossEngine && !runtime.bossDefeated) runtime.activeBossEngine.onPointerDown();
+        if (runtime.activeBossEngine && !runtime.bossDefeated && !runtime.bossWon) runtime.activeBossEngine.onPointerDown();
         if (!input.action) input.actionJustPressed = true;
         input.action = true;
       }
@@ -1674,7 +1685,7 @@
         if (runtime.awaitingStart) { dismissPreGameBanner(); return; }
         if (runtime.gameOver && runtime.mode === 'regular') { if (runtime.gameOverLock <= 0) startCurrentGameInstance(true); return; }
 
-        if (runtime.activeBossEngine && !runtime.bossDefeated) { runtime.activeBossEngine.onPointerDown(); return; }
+        if (runtime.activeBossEngine && !runtime.bossDefeated && !runtime.bossWon) { runtime.activeBossEngine.onPointerDown(); return; }
 
         const rect = el.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
@@ -1684,7 +1695,6 @@
         input.pointerDown = true; input.pointerJustDown = true;
         touchStartX = lastDragX = e.clientX; touchStartY = e.clientY; horizLocked = false;
 
-        // Mobile: convert horiz-drag -> tap/hold Left or Right half (zero drag!)
         const rawProfile = (runtime.activeGame && runtime.activeGame.mobileControl) || 'tap-anywhere';
         const profile = isMobileViewport() && rawProfile === 'horiz-drag' ? 'tap-zones' : rawProfile;
         if (profile === 'tap-zones' || profile === 'hold-lr') {
@@ -1742,7 +1752,6 @@
 
       if (runtime.activeFx) runtime.activeFx.update(dt);
 
-      // Tick Win/Loss Payoff Phase before cutting to Intermission or Lose Screen
       if (runtime.payoffTimer > 0) {
         runtime.payoffTimer -= dt;
         if (runtime.payoffTimer <= 0) {
@@ -1751,8 +1760,13 @@
           if (runtime.docket.active) {
             runtime.docket.outcome = outcome;
           } else if (outcome === 'win') {
-            runtime.score += 250;
-            updateScoreHUD();
+            if (runtime.activeBossEngine) {
+              runtime.gameOver = true;
+              runtime.gameOverLock = 0.6;
+            } else {
+              runtime.score += 250;
+              updateScoreHUD();
+            }
           } else if (outcome === 'lose') {
             runtime.gameOver = true;
             runtime.gameOverLock = 1.1;
@@ -1778,7 +1792,6 @@
         ctx.save(); try { runtime.activeInstance.draw(ctx, w, h); } catch (e) {} ctx.restore();
       }
 
-      // Draw particles, rings, confetti & floating callouts over game
       if (runtime.activeFx) {
         ctx.save(); runtime.activeFx.draw(ctx); ctx.restore();
       }
@@ -1787,9 +1800,9 @@
         ctx.fillStyle = 'rgba(8, 11, 18, 0.80)';
         ctx.fillRect(0, 0, w, h);
         ctx.textAlign = 'center';
-        ctx.fillStyle = runtime.bossDefeated ? '#f87171' : '#ef4444';
+        ctx.fillStyle = runtime.bossWon ? '#4ade80' : (runtime.bossDefeated ? '#f87171' : '#ef4444');
         ctx.font = 'bold 48px "Jersey 10", monospace';
-        ctx.fillText(runtime.bossDefeated ? 'DEFEATED!' : 'YOU LOSE!', w / 2, h / 2 - 28);
+        ctx.fillText(runtime.bossWon ? 'BOSS DEFEATED!' : (runtime.bossDefeated ? 'DEFEATED!' : 'YOU LOSE!'), w / 2, h / 2 - 28);
         ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 14px "Silkscreen", monospace';
         ctx.fillText(runtime.gameOverLock > 0 ? 'HOLD ON...' : 'TAP / [SPACE] TO RETRY', w / 2, h / 2 + 28);
