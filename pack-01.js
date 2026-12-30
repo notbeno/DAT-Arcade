@@ -1070,20 +1070,64 @@
               ctx.translate(tx, ty);
               ctx.scale(dir, 1); // Flip cleanly so head always looks in movement direction!
 
-              if (t.human) {
-                // Side-profile Innocent Person Head
-                ctx.fillStyle = '#f0c29e';
-                ctx.beginPath(); ctx.arc(0, 0, t.r, 0, Math.PI * 2); ctx.fill();
-                // Little nose pointing forward
-                ctx.fillRect(t.r - 3, -2, 6, 5);
-                // Hair swept toward back of head
-                ctx.fillStyle = '#472c1c';
-                ctx.beginPath(); ctx.arc(-3, -5, t.r, Math.PI * 0.85, Math.PI * 2.05); ctx.fill();
-                // Side-facing eye & smile
+             if (t.human) {
+                // Flowing blonde back hair + ponytail trailing behind
+                ctx.fillStyle = '#eab308';
+                ctx.beginPath();
+                ctx.arc(-4, 2, t.r + 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(-t.r + 1, 6, 8, 12, 0.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Face (3/4 view so full expression is clearly visible)
+                ctx.fillStyle = '#fde2cf';
+                ctx.beginPath();
+                ctx.arc(2, 1, t.r - 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Blonde bangs framing forehead (leaves face open)
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.arc(0, -4, t.r - 1, Math.PI * 1.02, Math.PI * 1.98);
+                ctx.fill();
+                ctx.fillStyle = '#eab308';
+                ctx.beginPath();
+                ctx.arc(-11, 2, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Rosy cheeks
+                ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+                ctx.beginPath(); ctx.arc(-4, 6, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(13, 6, 3.5, 0, Math.PI * 2); ctx.fill();
+
+                // Wide scared eyes looking forward
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(10, 0, 4.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = '#0f172a';
-                ctx.fillRect(8, -6, 4, 5);
-                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(10, 5, 5, 0.2 * Math.PI, 0.75 * Math.PI); ctx.stroke();
+                ctx.beginPath(); ctx.arc(1.5, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(11.5, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+
+                // Worried eyebrows
+                ctx.strokeStyle = '#a16207';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-4, -6); ctx.lineTo(2, -8);
+                ctx.moveTo(8, -8); ctx.lineTo(14, -6);
+                ctx.stroke();
+
+                // Scared "O" mouth
+                ctx.fillStyle = '#991b1b';
+                ctx.beginPath();
+                ctx.ellipse(5, 9, 3.8, 4.8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Nervous blue sweat drop
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(-8, -5, 3, 0, Math.PI * 2);
+                ctx.fill();
               } else {
                 // Side-profile Evil Robot Head
                 ctx.fillStyle = '#64748b';
