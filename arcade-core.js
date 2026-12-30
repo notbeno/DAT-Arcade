@@ -1,10 +1,8 @@
 /* ==========================================================================
    DEWEY'S ALT-TAB ARCADE — CORE RUNTIME ENGINE (arcade-core.js)
-   Single-Canvas Mobile-Safe Virtualized Feed • Random TikTok Shuffle •
-   Ordered Pack Dropdown • Pre-Game Controls • Longer Lose Screen •
-   Frozen Rocket Docket Intros & Lose Screen • Hold B+E+N+O Secret Bypass •
-   Boss Mode (P01-P20) • Mobile Tap/Hold-Only • Games Tab Single-Game Loop •
-   Uniform Docket-Gated Boss XP • Multi-Page Disguise + Cold Call
+   Payoff Phase (0.75s / 0.45s) • Shared FX & Particles • Mobile Tap/Hold •
+   Full Stats & Shop Thumbnails • 9+1 Pack Rocket/Turbo Docket Cadence •
+   Custom Boss Routing (P01 Arcade Core + Fallback) • Games Tab Single-Game Loop
    ========================================================================== */
 
 (function () {
@@ -137,6 +135,9 @@
     return { xpGain, tokGain };
   }
 
+  /* ========================================================================
+     AUDIO ENGINE
+     ======================================================================== */
   const audio = { ctx: null, muted: true, unlocked: false, silentAudioEl: null };
 
   function isMobileViewport() {
@@ -147,9 +148,7 @@
     if (isMobileViewport()) {
       audio.muted = false;
       try {
-        if (navigator.audioSession) {
-          navigator.audioSession.type = inClass ? 'ambient' : 'playback';
-        }
+        if (navigator.audioSession) navigator.audioSession.type = inClass ? 'ambient' : 'playback';
       } catch (e) {}
     } else {
       audio.muted = !!(inClass && save.schoolMode);
@@ -163,7 +162,6 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC && !audio.ctx) audio.ctx = new AC();
       if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume();
-
       if (isMobileViewport() && !save.inClassValue && !audio.silentAudioEl) {
         const el = document.createElement('audio');
         el.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -253,6 +251,110 @@
     if (lbl) lbl.textContent = audio.muted ? 'MUTED' : 'ON';
   }
 
+  /* ========================================================================
+     SHARED PARTICLE / HIT-STOP / SHOCKWAVE FX HELPER
+     ======================================================================== */
+  function createFxHelper() {
+    const particles = [];
+    const popups = [];
+    const rings = [];
+    let hitStop = 0;
+
+    return {
+      burst(x, y, color, count, speed) {
+        const n = count || 12;
+        const spd = speed || 160;
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const v = spd * (0.4 + Math.random() * 0.8);
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * v,
+            vy: Math.sin(a) * v,
+            size: 3 + Math.random() * 4,
+            color: Array.isArray(color) ? color[i % color.length] : color,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            grav: 260
+          });
+        }
+      },
+      confetti(w, h) {
+        const cols = ['#2dd4bf', '#facc15', '#f43f5e', '#38bdf8', '#a855f7', '#4ade80'];
+        for (let i = 0; i < 34; i++) {
+          particles.push({
+            x: w * (0.15 + Math.random() * 0.7),
+            y: h * 0.25 + (Math.random() - 0.5) * 40,
+            vx: (Math.random() - 0.5) * 260,
+            vy: -120 - Math.random() * 180,
+            size: 4 + Math.random() * 4,
+            color: cols[i % cols.length],
+            life: 0.75 + Math.random() * 0.35,
+            maxLife: 1.1,
+            grav: 420
+          });
+        }
+      },
+      ring(x, y, color, maxR) {
+        rings.push({ x, y, color: color || '#ffffff', r: 8, maxR: maxR || 64, life: 0.35, maxLife: 0.35 });
+      },
+      text(x, y, str, color) {
+        popups.push({ x, y, str, color: color || '#fef08a', life: 0.65, maxLife: 0.65 });
+      },
+      freeze(sec) { hitStop = Math.max(hitStop, sec || 0.06); },
+      consumeFreeze(dt) {
+        if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); return true; }
+        return false;
+      },
+      update(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const r = rings[i];
+          r.life -= dt;
+          r.r = r.maxR * (1 - r.life / r.maxLife);
+          if (r.life <= 0) rings.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const t = popups[i];
+          t.y -= 42 * dt; t.life -= dt;
+          if (t.life <= 0) popups.splice(i, 1);
+        }
+      },
+      draw(ctx) {
+        particles.forEach((p) => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        });
+        rings.forEach((r) => {
+          ctx.globalAlpha = Math.max(0, r.life / r.maxLife);
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+        });
+        popups.forEach((t) => {
+          ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+          ctx.font = 'bold 20px "Jersey 10", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#000000';
+          ctx.fillText(t.str, t.x + 2, t.y + 2);
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.str, t.x, t.y);
+        });
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'left';
+      }
+    };
+  }
+
+  /* ========================================================================
+     RUNTIME STATE & INPUT MANAGER
+     ======================================================================== */
   const sharedGameCanvas = document.createElement('canvas');
   sharedGameCanvas.id = 'active-game-canvas';
   sharedGameCanvas.className = 'game-canvas';
@@ -272,6 +374,9 @@
     activeGame: null,
     activeInstance: null,
     activeBossEngine: null,
+    activeFx: createFxHelper(),
+    payoffState: null, // null | 'win' | 'lose'
+    payoffTimer: 0,
     bossDefeated: false,
     score: 0,
     gameOver: false,
@@ -320,7 +425,7 @@
     activeHeistHandler: null,
     lockoutInterval: null,
 
-    gsFilterMode: 'pack', // 'pack' | 'all' | 'fav' | 'boss'
+    gsFilterMode: 'pack',
     gsSelectedPack: 'ALL',
     gsSearch: '',
     activePadTab: 'avatars',
@@ -330,21 +435,10 @@
   };
 
   const input = {
-    left: false,
-    right: false,
-    up: false,
-    down: false,
-    action: false,
-    actionJustPressed: false,
-    leftJustPressed: false,
-    rightJustPressed: false,
-    upJustPressed: false,
-    downJustPressed: false,
-    pointerX: 0.5,
-    pointerY: 0.5,
-    pointerDown: false,
-    pointerJustDown: false,
-    dragDeltaX: 0
+    left: false, right: false, up: false, down: false, action: false,
+    actionJustPressed: false, leftJustPressed: false, rightJustPressed: false,
+    upJustPressed: false, downJustPressed: false,
+    pointerX: 0.5, pointerY: 0.5, pointerDown: false, pointerJustDown: false, dragDeltaX: 0
   };
 
   function clearJustPressed() {
@@ -363,34 +457,28 @@
     clearJustPressed();
   }
 
+  /* ========================================================================
+     ENVIRONMENT TOGGLES
+     ======================================================================== */
   function applyEnvironmentClasses() {
     const mobile = isMobileViewport();
-
     const hallCanvas = document.getElementById('hall-canvas');
     if (hallCanvas) {
-      if (mobile) {
-        if (hallCanvas.width !== 1) { hallCanvas.width = 1; hallCanvas.height = 1; }
-      } else if (hallCanvas.width < 900) {
-        hallCanvas.width = 960;
-        hallCanvas.height = 540;
-      }
+      if (mobile) { if (hallCanvas.width !== 1) { hallCanvas.width = 1; hallCanvas.height = 1; } }
+      else if (hallCanvas.width < 900) { hallCanvas.width = 960; hallCanvas.height = 540; }
     }
 
     document.body.classList.toggle('theme-day', save.dayMode !== 'night');
     document.body.classList.toggle('theme-night', save.dayMode === 'night');
-
     const schoolOn = !!save.schoolMode && !mobile;
     const profIn = !!save.profInRoom && schoolOn;
-
     document.body.classList.toggle('school-mode-off', !save.schoolMode && !mobile);
     document.body.classList.toggle('prof-gone', save.schoolMode && !save.profInRoom && !mobile);
 
     const dayBtn = document.getElementById('btn-toggle-daynight');
     if (dayBtn) dayBtn.textContent = save.dayMode === 'night' ? '☾ NIGHT' : '☀ DAY';
-
     const profBtn = document.getElementById('btn-toggle-prof');
     if (profBtn) profBtn.textContent = save.profInRoom ? 'PROF: IN' : 'PROF: OUT';
-
     const schoolBtn = document.getElementById('btn-toggle-school');
     if (schoolBtn) schoolBtn.textContent = save.schoolMode ? 'SCHOOL: ON' : 'SCHOOL: OFF';
 
@@ -416,8 +504,7 @@
     }
 
     if (!profIn) {
-      runtime.suspicion = 0;
-      runtime.glancingUp = false;
+      runtime.suspicion = 0; runtime.glancingUp = false;
       document.body.classList.remove('glancing-up');
       document.getElementById('glance-banner')?.classList.add('hidden');
       updateSuspicionUI();
@@ -425,52 +512,32 @@
 
     if (window.PixelStudio) {
       window.PixelStudio.setHallTelemetry({
-        dayMode: save.dayMode,
-        profInRoom: profIn,
-        schoolMode: schoolOn,
-        suspicion: runtime.suspicion
+        dayMode: save.dayMode, profInRoom: profIn, schoolMode: schoolOn, suspicion: runtime.suspicion
       });
     }
-
     setTimeout(() => syncCanvasSize(sharedGameCanvas), 310);
   }
 
-  function toggleDayNight() {
-    save.dayMode = save.dayMode === 'night' ? 'day' : 'night';
-    persistSave();
-    applyEnvironmentClasses();
-    toast(save.dayMode === 'night' ? 'CLASSROOM: NIGHT LECTURE' : 'CLASSROOM: DAYLIGHT');
-  }
-
-  function toggleProfInRoom() {
-    save.profInRoom = !save.profInRoom;
-    persistSave();
-    applyEnvironmentClasses();
-    toast(save.profInRoom ? 'PROFESSOR RETURNED TO ROOM' : 'PROFESSOR LEFT — LEANED IN (NO SUSPICION)');
-  }
-
+  function toggleDayNight() { save.dayMode = save.dayMode === 'night' ? 'day' : 'night'; persistSave(); applyEnvironmentClasses(); }
+  function toggleProfInRoom() { save.profInRoom = !save.profInRoom; persistSave(); applyEnvironmentClasses(); }
   function toggleSchoolMode() {
     save.schoolMode = !save.schoolMode;
     if (!save.schoolMode && runtime.disguiseActive) exitDisguiseMode();
-    configureAudioForClassStatus(save.inClassValue);
-    persistSave();
-    applyEnvironmentClasses();
-    toast(save.schoolMode ? 'SCHOOL MODE: ON' : 'SCHOOL MODE: OFF (PURE ARCADE)');
+    configureAudioForClassStatus(save.inClassValue); persistSave(); applyEnvironmentClasses();
   }
 
+  /* ========================================================================
+     THUMBNAILS & FEED
+     ======================================================================== */
   const thumbDataCache = new Map();
   let thumbObserver = null;
 
   function renderGameThumbnailIntoImg(imgEl, game) {
     if (!imgEl || !game) return;
-    if (thumbDataCache.has(game.id)) {
-      imgEl.src = thumbDataCache.get(game.id);
-      return;
-    }
+    if (thumbDataCache.has(game.id)) { imgEl.src = thumbDataCache.get(game.id); return; }
 
     const off = document.createElement('canvas');
-    off.width = 160;
-    off.height = 96;
+    off.width = 160; off.height = 96;
     const octx = off.getContext('2d');
 
     if (game.isBoss) {
@@ -479,35 +546,22 @@
       try { game.drawThumb(octx, 160, 96, game.accent || '#2dd4bf'); } catch (e) {}
     } else if (typeof game.create === 'function') {
       const snap = document.createElement('canvas');
-      snap.width = 320;
-      snap.height = 320;
+      snap.width = 320; snap.height = 320;
       const sctx = snap.getContext('2d');
       try {
-        const dummyApi = makeGameApi(game, { preview: true });
-        const inst = game.create(dummyApi);
-        const dummyInput = {
-          left: false, right: false, up: false, down: false, action: false,
-          actionJustPressed: false, leftJustPressed: false, rightJustPressed: false,
-          upJustPressed: false, downJustPressed: false, pointerX: 0.5, pointerY: 0.5,
-          pointerDown: false, pointerJustDown: false, dragDeltaX: 0
-        };
-        for (let i = 0; i < 4; i++) {
-          if (inst.update) inst.update(0.032, dummyInput, 320, 320);
-        }
+        const inst = game.create(makeGameApi(game, { preview: true }));
+        const dummyInput = { left: false, right: false, up: false, down: false, action: false, actionJustPressed: false, leftJustPressed: false, rightJustPressed: false, upJustPressed: false, downJustPressed: false, pointerX: 0.5, pointerY: 0.5, pointerDown: false, pointerJustDown: false, dragDeltaX: 0 };
+        for (let i = 0; i < 4; i++) { if (inst.update) inst.update(0.032, dummyInput, 320, 320); }
         if (inst.draw) inst.draw(sctx, 320, 320);
         octx.drawImage(snap, 0, 48, 320, 192, 0, 0, 160, 96);
-      } catch (e) {
-        drawFallbackThumb(octx, 160, 96, game);
-      }
-      snap.width = 0;
-      snap.height = 0;
+      } catch (e) { drawFallbackThumb(octx, 160, 96, game); }
+      snap.width = 0; snap.height = 0;
     } else {
       drawFallbackThumb(octx, 160, 96, game);
     }
 
     const url = off.toDataURL('image/png');
-    off.width = 0;
-    off.height = 0;
+    off.width = 0; off.height = 0;
     thumbDataCache.set(game.id, url);
     imgEl.src = url;
   }
@@ -527,19 +581,9 @@
   function getOrderedPacks() {
     const manifest = (window.DeweyArcade && window.DeweyArcade.manifest) || [];
     const registered = window.DeweyArcade ? window.DeweyArcade.packs : new Map();
-    const out = [];
-    const seen = new Set();
-
-    manifest.forEach((m) => {
-      if (registered.has(m.id)) {
-        out.push(registered.get(m.id));
-        seen.add(m.id);
-      }
-    });
-
-    registered.forEach((pack, id) => {
-      if (!seen.has(id)) out.push(pack);
-    });
+    const out = [], seen = new Set();
+    manifest.forEach((m) => { if (registered.has(m.id)) { out.push(registered.get(m.id)); seen.add(m.id); } });
+    registered.forEach((pack, id) => { if (!seen.has(id)) out.push(pack); });
     return out;
   }
 
@@ -549,45 +593,22 @@
     return games;
   }
 
-  function getAllBosses() {
-    return (window.DeweyBossRegistry && window.DeweyBossRegistry.bosses) || [];
-  }
-
-  function isPackEnabled(packId) {
-    if (save.enabledPacks[packId] === undefined) return true;
-    return !!save.enabledPacks[packId];
-  }
-
-  function getEnabledGamesPool() {
-    const all = getOrderedAllGames();
-    const filtered = all.filter((g) => isPackEnabled(g.packId));
-    return filtered.length ? filtered : all;
-  }
+  function getAllBosses() { return (window.DeweyBossRegistry && window.DeweyBossRegistry.bosses) || []; }
+  function isPackEnabled(packId) { return save.enabledPacks[packId] === undefined ? true : !!save.enabledPacks[packId]; }
+  function getEnabledGamesPool() { const all = getOrderedAllGames(); const f = all.filter((g) => isPackEnabled(g.packId)); return f.length ? f : all; }
 
   function shuffleArray(arr, rngFn) {
-    const out = arr.slice();
-    const rand = rngFn || Math.random;
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      const tmp = out[i];
-      out[i] = out[j];
-      out[j] = tmp;
-    }
+    const out = arr.slice(), rand = rngFn || Math.random;
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
     return out;
   }
 
   function seededRandom(seedNum) {
     let s = seedNum >>> 0;
-    return function () {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   }
 
-  function getDailySeedNumber() {
-    const str = todayStr().replace(/-/g, '');
-    return parseInt(str, 10) || 20261229;
-  }
+  function getDailySeedNumber() { return parseInt(todayStr().replace(/-/g, ''), 10) || 20261229; }
 
   let slideObserver = null;
 
@@ -595,10 +616,8 @@
     const feed = document.getElementById('arcade-feed');
     if (!feed) return;
     restoreCanvasFromDisguise();
-
     runtime.feedGames = gamesList.length ? gamesList.slice() : shuffleArray(getEnabledGamesPool());
     feed.innerHTML = '';
-
     if (slideObserver) slideObserver.disconnect();
 
     const frag = document.createDocumentFragment();
@@ -615,9 +634,7 @@
       entries.forEach((entry) => {
         if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
           const idx = parseInt(entry.target.dataset.index, 10);
-          if (!Number.isNaN(idx) && idx !== runtime.activeIndex) {
-            activateSlide(idx);
-          }
+          if (!Number.isNaN(idx) && idx !== runtime.activeIndex) activateSlide(idx);
         }
       });
     }, { root: feed, threshold: [0.65] });
@@ -629,7 +646,6 @@
       const found = runtime.feedGames.findIndex((g) => g.id === startGameId);
       if (found >= 0) startIdx = found;
     }
-
     runtime.activeIndex = -1;
     scrollToSlide(startIdx, true);
     activateSlide(startIdx);
@@ -641,10 +657,7 @@
     const clamped = ((idx % runtime.feedGames.length) + runtime.feedGames.length) % runtime.feedGames.length;
     const target = feed.children[clamped];
     if (target) {
-      if (runtime.disguiseActive) {
-        activateSlide(clamped);
-        return;
-      }
+      if (runtime.disguiseActive) { activateSlide(clamped); return; }
       target.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'start' });
     }
     if (instant) activateSlide(clamped);
@@ -653,16 +666,12 @@
   function activateSlide(idx) {
     const feed = document.getElementById('arcade-feed');
     if (!feed || !runtime.feedGames[idx]) return;
-
     runtime.activeIndex = idx;
     runtime.activeSlide = feed.children[idx];
     runtime.activeGame = runtime.feedGames[idx];
 
-    if (runtime.disguiseActive) {
-      mountCanvasIntoDisguise();
-    } else if (runtime.activeSlide && sharedGameCanvas.parentElement !== runtime.activeSlide) {
-      runtime.activeSlide.appendChild(sharedGameCanvas);
-    }
+    if (runtime.disguiseActive) mountCanvasIntoDisguise();
+    else if (runtime.activeSlide && sharedGameCanvas.parentElement !== runtime.activeSlide) runtime.activeSlide.appendChild(sharedGameCanvas);
 
     startCurrentGameInstance();
   }
@@ -673,7 +682,6 @@
     const rng = runtime.dailySeedActive && !isPreview
       ? seededRandom(getDailySeedNumber() + runtime.activeIndex * 97 + runtime.docket.stage * 13)
       : Math.random;
-
     const speedMult = isPreview ? 1 : (runtime.mode === 'regular' ? 1.0 : runtime.docket.speed);
 
     return {
@@ -682,13 +690,11 @@
       speed: speedMult,
       rng,
       accent: game.accent || '#2dd4bf',
+      fx: isPreview ? createFxHelper() : runtime.activeFx,
+      get payoff() { return isPreview ? null : runtime.payoffState; },
       avatar: window.PixelStudio ? window.PixelStudio.getState().student : {},
       prof: window.PixelStudio ? window.PixelStudio.getState().professor : {},
-      setScore(n) {
-        if (isPreview) return;
-        runtime.score = Math.max(0, Math.floor(n));
-        updateScoreHUD();
-      },
+      setScore(n) { if (isPreview) return; runtime.score = Math.max(0, Math.floor(n)); updateScoreHUD(); },
       addScore(delta) {
         if (isPreview) return;
         runtime.score = Math.max(0, runtime.score + Math.floor(delta));
@@ -696,42 +702,26 @@
         updateScoreHUD();
       },
       win() {
-        if (isPreview) return;
-        if (runtime.mode !== 'regular') {
-          if (runtime.docket.outcome === null) {
-            runtime.docket.outcome = 'win';
-            sfx('win');
-          }
-        } else {
-          runtime.score += 250;
-          updateScoreHUD();
-          sfx('win');
-        }
+        if (isPreview || runtime.payoffState) return;
+        runtime.payoffState = 'win';
+        runtime.payoffTimer = runtime.mode === 'turbo' ? 0.45 : 0.75;
+        if (runtime.activeFx) runtime.activeFx.confetti(sharedGameCanvas.width, sharedGameCanvas.height);
+        sfx('win');
       },
       lose() {
-        if (isPreview) return;
-        if (runtime.mode !== 'regular') {
-          if (runtime.docket.outcome === null) {
-            runtime.docket.outcome = 'lose';
-            sfx('fail');
-          }
-        } else if (!runtime.gameOver) {
-          runtime.gameOver = true;
-          runtime.gameOverLock = 1.25;
-          finalizeRegularRun();
-        }
+        if (isPreview || runtime.payoffState) return;
+        runtime.payoffState = 'lose';
+        runtime.payoffTimer = runtime.mode === 'turbo' ? 0.45 : 0.75;
+        triggerScreenShake();
+        sfx('fail');
       },
       sfx(type) { if (!isPreview) sfx(type); },
       shake() { if (!isPreview) triggerScreenShake(); },
       drawAvatar(ctx, x, y, scale, mood) {
-        if (window.PixelStudio) {
-          window.PixelStudio.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, x, y, scale || 1.6, { mood: mood || 'calm', frame: runtime.frame });
-        }
+        if (window.PixelStudio) window.PixelStudio.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, x, y, scale || 1.6, { mood: mood || 'calm', frame: runtime.frame });
       },
       drawProf(ctx, x, y, scale, mood) {
-        if (window.PixelStudio) {
-          window.PixelStudio.drawCharacter(ctx, 'professor', window.PixelStudio.getState().professor, x, y, scale || 1.6, { mood: mood || 'calm', frame: runtime.frame });
-        }
+        if (window.PixelStudio) window.PixelStudio.drawCharacter(ctx, 'professor', window.PixelStudio.getState().professor, x, y, scale || 1.6, { mood: mood || 'calm', frame: runtime.frame });
       }
     };
   }
@@ -743,21 +733,31 @@
     runtime.score = 0;
     runtime.gameOver = false;
     runtime.gameOverLock = 0;
+    runtime.payoffState = null;
+    runtime.payoffTimer = 0;
+    runtime.activeFx = createFxHelper();
     runtime.bossDefeated = false;
     runtime.activeBossEngine = null;
     runtime.activeInstance = null;
     resetHeldInputs();
 
-    if (game.isBoss && window.BossEncounterEngine) {
-      runtime.activeBossEngine = new window.BossEncounterEngine(game, {
-        isNightMode: save.dayMode === 'night',
-        drawProf: (ctx, x, y, sc, mood) =>
-          window.PixelStudio?.drawCharacter(ctx, 'professor', window.PixelStudio.getState().professor, x, y, sc, { mood, frame: runtime.frame }),
-        drawAvatar: (ctx, x, y, sc, mood) =>
-          window.PixelStudio?.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, x, y, sc, { mood, frame: runtime.frame }),
-        onVictory: (bossCfg) => handleBossVictory(bossCfg),
-        onDefeat: (bossCfg) => handleBossDefeat(bossCfg)
-      });
+    if (game.isBoss) {
+      const customBossMap = {
+        'boss_p01_cursor_crusher': window.BossP01ArcadeCore
+      };
+      const BossClass = customBossMap[game.id] || window.BossEncounterEngine;
+      if (BossClass) {
+        runtime.activeBossEngine = new BossClass(game, {
+          isNightMode: save.dayMode === 'night',
+          fx: runtime.activeFx,
+          drawProf: (ctx, x, y, sc, mood) =>
+            window.PixelStudio?.drawCharacter(ctx, 'professor', window.PixelStudio.getState().professor, x, y, sc, { mood, frame: runtime.frame }),
+          drawAvatar: (ctx, x, y, sc, mood) =>
+            window.PixelStudio?.drawCharacter(ctx, 'student', window.PixelStudio.getState().student, x, y, sc, { mood, frame: runtime.frame }),
+          onVictory: (bossCfg) => handleBossVictory(bossCfg),
+          onDefeat: (bossCfg) => handleBossDefeat(bossCfg)
+        });
+      }
     } else {
       const api = makeGameApi(game);
       runtime.activeInstance = typeof game.create === 'function' ? game.create(api) : null;
@@ -765,25 +765,17 @@
 
     const titleEl = document.getElementById('hud-game-title');
     const hintEl = document.getElementById('hud-control-hint');
-    const controlText = isMobileViewport()
-      ? mobileHintFor(game.mobileControl)
-      : game.controlsHint;
+    const controlText = isMobileViewport() ? mobileHintFor(game.mobileControl) : game.controlsHint;
 
     if (titleEl) titleEl.textContent = game.isBoss ? `BOSS: ${game.title}` : game.title;
-    if (hintEl) {
-      hintEl.textContent = isMobileViewport()
-        ? `${controlText} • SWIPE ↑ NEXT`
-        : `${controlText} • ↑/↓ NEXT GAME`;
-    }
+    if (hintEl) hintEl.textContent = isMobileViewport() ? `${controlText} • SWIPE ↑ NEXT` : `${controlText} • ↑/↓ NEXT GAME`;
 
     const pgBanner = document.getElementById('pregame-controls-banner');
     if (runtime.started && runtime.mode === 'regular' && !runtime.disguiseActive && !skipControlsBanner && pgBanner) {
       runtime.awaitingStart = true;
       document.getElementById('pg-ctrl-title').textContent = game.title;
       document.getElementById('pg-ctrl-keys').textContent = controlText;
-      document.getElementById('pg-ctrl-sub').textContent = isMobileViewport()
-        ? 'TAP SCREEN TO START!'
-        : 'PRESS [SPACE] / GAME KEY OR CLICK TO START!';
+      document.getElementById('pg-ctrl-sub').textContent = isMobileViewport() ? 'TAP SCREEN TO START!' : 'PRESS [SPACE] / GAME KEY OR CLICK TO START!';
       pgBanner.classList.remove('hidden');
     } else {
       runtime.awaitingStart = false;
@@ -797,21 +789,14 @@
     if (runtime.activeBossEngine) {
       const { w, h } = syncCanvasSize(sharedGameCanvas);
       const ctx = sharedGameCanvas.getContext('2d');
-      ctx.save();
-      try { runtime.activeBossEngine.render(ctx, w, h); } catch (e) {}
-      ctx.restore();
+      ctx.save(); try { runtime.activeBossEngine.render(ctx, w, h); } catch (e) {} ctx.restore();
     } else if (runtime.activeInstance && typeof runtime.activeInstance.draw === 'function') {
       const { w, h } = syncCanvasSize(sharedGameCanvas);
       const ctx = sharedGameCanvas.getContext('2d');
-      ctx.save();
-      try { runtime.activeInstance.draw(ctx, w, h); } catch (e) {}
-      ctx.restore();
+      ctx.save(); try { runtime.activeInstance.draw(ctx, w, h); } catch (e) {} ctx.restore();
     }
 
-    if (runtime.started) {
-      save.stats.gamesPlayed++;
-      persistSave();
-    }
+    if (runtime.started) { save.stats.gamesPlayed++; persistSave(); }
   }
 
   function handleBossVictory(bossCfg) {
@@ -828,9 +813,9 @@
         toast(`UNLOCKED: ${bossCfg.unlock.name}!`);
       }
       persistSave();
-      runtime.docket.outcome = 'win';
+      runtime.payoffState = 'win';
+      runtime.payoffTimer = runtime.mode === 'turbo' ? 0.45 : 0.75;
     } else {
-      // Games tab single-game replay: 0 Boss XP / cosmetic rewards
       sfx('win');
       toast(`${bossCfg.title} CLEARED! (BEAT IN DOCKET FOR XP)`);
       runtime.gameOver = true;
@@ -843,7 +828,8 @@
     sfx('fail');
     triggerScreenShake();
     if (runtime.docket.active) {
-      runtime.docket.outcome = 'lose';
+      runtime.payoffState = 'lose';
+      runtime.payoffTimer = runtime.mode === 'turbo' ? 0.45 : 0.75;
     } else {
       runtime.gameOver = true;
       runtime.gameOverLock = 1.0;
@@ -857,7 +843,10 @@
     sfx('blip');
   }
 
-  function mobileHintFor() {
+  function mobileHintFor(profile) {
+    if (profile === 'hold-lr' || profile === 'horiz-drag' || profile === 'tap-zones') {
+      return 'HOLD / TAP LEFT OR RIGHT HALF';
+    }
     return 'TAP / HOLD SCREEN FOR ACTION';
   }
 
@@ -866,10 +855,7 @@
     if (!game) return;
     if (game.isBoss) {
       if (runtime.doubleXpGames > 0) runtime.doubleXpGames--;
-      updateHallStatusPill();
-      updateScoreHUD();
-      persistSave();
-      return;
+      updateHallStatusPill(); updateScoreHUD(); persistSave(); return;
     }
     const prevBest = save.highScores[game.id] || 0;
     if (runtime.score > prevBest) {
@@ -880,9 +866,7 @@
       awardProgress(Math.min(120, 15 + Math.floor(runtime.score / 30)), Math.min(35, 5 + Math.floor(runtime.score / 100)));
     }
     if (runtime.doubleXpGames > 0) runtime.doubleXpGames--;
-    updateHallStatusPill();
-    updateScoreHUD();
-    persistSave();
+    updateHallStatusPill(); updateScoreHUD(); persistSave();
   }
 
   function updateScoreHUD() {
@@ -890,13 +874,9 @@
     const hiEl = document.getElementById('hud-hiscore');
     const gMetrics = document.getElementById('gdoc-fig-metrics');
     const best = runtime.activeGame ? Math.max(save.highScores[runtime.activeGame.id] || 0, runtime.score) : 0;
-
     if (scoreEl) scoreEl.textContent = String(runtime.score);
     if (hiEl) hiEl.textContent = String(best);
-    if (gMetrics) {
-      const f = runtime.mode === 'regular' ? 1 : runtime.docket.stage;
-      gMetrics.textContent = `M: ${runtime.score} | F: ${f}`;
-    }
+    if (gMetrics) gMetrics.textContent = `M: ${runtime.score} | F: ${runtime.mode === 'regular' ? 1 : runtime.docket.stage}`;
   }
 
   function syncCanvasSize(canvas) {
@@ -904,10 +884,7 @@
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(180, Math.round(rect.width || 420));
     const h = Math.max(44, Math.round(rect.height || 360));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     return { w, h };
   }
 
@@ -921,7 +898,7 @@
   }
 
   /* ========================================================================
-     ROCKET DOCKET & TURBO DOCKET ENGINE (9 REGULAR + 1 BOSS CADENCE)
+     ROCKET / TURBO DOCKET (9 RANDOM GAMES FROM ONE PACK + MATCHING BOSS)
      ======================================================================== */
   function buildPackNineQueue(packId) {
     const pack = window.DeweyArcade?.packs?.get(packId);
@@ -930,9 +907,7 @@
   }
 
   function startDocketMode(turbo) {
-    closeNotepad();
-    hideTitleScreen();
-
+    closeNotepad(); hideTitleScreen();
     runtime.mode = turbo ? 'turbo' : 'rocket';
     runtime.launchSource = turbo ? 'turbo_docket' : 'rocket_docket';
     document.body.classList.remove('mode-regular', 'mode-rocket-docket', 'mode-turbo-docket');
@@ -942,20 +917,10 @@
     const startPack = packs.length ? packs[Math.floor(Math.random() * packs.length)] : getOrderedPacks()[0];
 
     const d = runtime.docket;
-    d.active = true;
-    d.stage = 1;
-    d.currentPackId = startPack ? startPack.id : 'pack-01';
-    d.lives = 3;
-    d.speed = turbo ? 1.45 : 1.0;
-    d.inIntermission = false;
-    d.introHold = 0;
-    d.objectionHold = 0;
-    d.readyPause = 0;
-    d.gameOverScreen = false;
-    d.outcome = null;
-    d.runScore = 0;
-    d.runXp = 0;
-    d.runTokens = 0;
+    d.active = true; d.stage = 1; d.currentPackId = startPack ? startPack.id : 'pack-01';
+    d.lives = 3; d.speed = turbo ? 1.45 : 1.0;
+    d.inIntermission = false; d.introHold = 0; d.objectionHold = 0; d.readyPause = 0;
+    d.gameOverScreen = false; d.outcome = null; d.runScore = 0; d.runXp = 0; d.runTokens = 0;
 
     document.getElementById('reg-hud-center')?.classList.add('hidden');
     document.getElementById('rd-hud-center')?.classList.remove('hidden');
@@ -971,16 +936,11 @@
   }
 
   function exitDocketMode() {
-    runtime.mode = 'regular';
-    runtime.launchSource = 'feed';
-    runtime.docket.active = false;
-    runtime.docket.inIntermission = false;
-    runtime.docket.gameOverScreen = false;
-    runtime.docket.introHold = 0;
-
+    runtime.mode = 'regular'; runtime.launchSource = 'feed';
+    runtime.docket.active = false; runtime.docket.inIntermission = false;
+    runtime.docket.gameOverScreen = false; runtime.docket.introHold = 0;
     document.body.classList.remove('mode-rocket-docket', 'mode-turbo-docket');
     document.body.classList.add('mode-regular');
-
     document.getElementById('reg-hud-center')?.classList.remove('hidden');
     document.getElementById('rd-hud-center')?.classList.add('hidden');
     document.getElementById('rd-bottom-timer')?.classList.add('hidden');
@@ -1001,29 +961,23 @@
 
     const tier = Math.floor((d.stage - 1) / 4);
     d.speed = turbo ? Math.min(2.2, 1.45 + tier * 0.14) : Math.min(1.85, 1.0 + tier * 0.13);
-
     const baseSec = d.isBoss ? (turbo ? 12.0 : 14.0) : (turbo ? 4.4 : 5.6);
     d.duration = Math.max(2.8, baseSec / (1 + tier * 0.12));
-    d.timeLeft = d.duration;
-    d.outcome = null;
-    d.objectionHold = 0;
-    d.lastTickBeat = 4;
+    d.timeLeft = d.duration; d.outcome = null; d.objectionHold = 0; d.lastTickBeat = 4;
     d.introHold = turbo ? 1.05 : 1.35;
 
     if (d.isBoss && window.DeweyBossRegistry) {
-      // Stage 10, 20, 30... -> Launch THIS pack's matching Boss
       const boss = window.DeweyBossRegistry.getBossForPack(d.currentPackId) || window.DeweyBossRegistry.bosses[0];
       runtime.activeGame = boss;
       startCurrentGameInstance(true);
     } else {
-      // Stage 11, 21, 31... -> Rotate to a brand new random pack and build its 9-game queue
       if (d.stage > 1 && d.stage % 10 === 1) {
         const packs = getOrderedPacks().filter((p) => isPackEnabled(p.id) && p.id !== d.currentPackId);
         const nextPack = packs.length ? packs[Math.floor(Math.random() * packs.length)] : getOrderedPacks()[0];
         d.currentPackId = nextPack ? nextPack.id : 'pack-01';
         buildFeed(buildPackNineQueue(d.currentPackId));
       }
-      const idxInPack = (d.stage - 1) % 10; // 0..8
+      const idxInPack = (d.stage - 1) % 10;
       scrollToSlide(idxInPack, true);
     }
 
@@ -1040,17 +994,12 @@
     const tCanvas = document.getElementById('rd-timer-canvas');
     if (tCanvas && window.PixelStudio && !runtime.disguiseActive) {
       syncCanvasSize(tCanvas);
-      window.PixelStudio.renderBottomTimer(tCanvas, {
-        progress: 1, turbo, slammed: false, isBoss: d.isBoss, frame: d.frame
-      });
+      window.PixelStudio.renderBottomTimer(tCanvas, { progress: 1, turbo, slammed: false, isBoss: d.isBoss, frame: d.frame });
     }
 
     if (runtime.disguiseActive) {
       const gStatus = document.getElementById('gdoc-rd-status');
-      if (gStatus) {
-        gStatus.classList.remove('hidden');
-        gStatus.textContent = `Exhibit #${String(d.stage).padStart(2, '0')} — ${cmd} (${hint})`;
-      }
+      if (gStatus) { gStatus.classList.remove('hidden'); gStatus.textContent = `Exhibit #${String(d.stage).padStart(2, '0')} — ${cmd}`; }
       document.getElementById('gdoc-rd-progress-track')?.classList.remove('hidden');
     } else if (banner && sub && txt) {
       sub.textContent = d.isBoss ? `BOSS DOCKET #${d.stage}` : `DOCKET #${String(d.stage).padStart(2, '0')}`;
@@ -1068,10 +1017,7 @@
     if (tag) tag.textContent = `STAGE ${String(d.stage).padStart(2, '0')}`;
     if (livesEl) {
       let html = '';
-      const maxSlots = Math.max(3, d.lives);
-      for (let i = 0; i < maxSlots; i++) {
-        html += `<span class="hall-pass-ticket ${i < d.lives ? '' : 'lost'}"></span>`;
-      }
+      for (let i = 0; i < Math.max(3, d.lives); i++) html += `<span class="hall-pass-ticket ${i < d.lives ? '' : 'lost'}"></span>`;
       livesEl.innerHTML = html;
     }
   }
@@ -1089,15 +1035,7 @@
       if (!runtime.disguiseActive && window.PixelStudio) {
         const iCanvas = document.getElementById('rd-intermission-canvas');
         syncCanvasSize(iCanvas);
-        window.PixelStudio.renderIntermission(iCanvas, {
-          kind: d.interKind,
-          turbo: runtime.mode === 'turbo',
-          t,
-          frame: d.frame,
-          stage: d.stage,
-          speed: d.speed,
-          lives: d.lives
-        });
+        window.PixelStudio.renderIntermission(iCanvas, { kind: d.interKind, turbo: runtime.mode === 'turbo', t, frame: d.frame, stage: d.stage, speed: d.speed, lives: d.lives });
       }
       if (d.interElapsed >= d.interDuration) {
         d.inIntermission = false;
@@ -1111,158 +1049,89 @@
 
     if (d.introHold > 0) {
       d.introHold -= dt;
-      if (d.introHold <= 0) {
-        d.introHold = 0;
-        document.getElementById('rd-banner-overlay')?.classList.add('hidden');
-        resetHeldInputs();
-      }
+      if (d.introHold <= 0) { d.introHold = 0; document.getElementById('rd-banner-overlay')?.classList.add('hidden'); resetHeldInputs(); }
       return;
     }
 
     if (d.objectionHold > 0) {
       d.objectionHold -= dt;
-      const tCanvas = document.getElementById('rd-timer-canvas');
-      if (tCanvas && window.PixelStudio && !runtime.disguiseActive) {
-        syncCanvasSize(tCanvas);
-        window.PixelStudio.renderBottomTimer(tCanvas, {
-          progress: 0,
-          turbo: runtime.mode === 'turbo',
-          slammed: true,
-          isBoss: d.isBoss,
-          frame: d.frame
-        });
-      }
-      if (d.objectionHold <= 0) {
-        document.getElementById('rd-objection-burst')?.classList.add('hidden');
-        concludeDocketStage(d.outcome === 'win');
-      }
+      if (d.objectionHold <= 0) { document.getElementById('rd-objection-burst')?.classList.add('hidden'); concludeDocketStage(d.outcome === 'win'); }
       return;
     }
+
+    // Pause countdown while win/loss payoff animation plays!
+    if (runtime.payoffTimer > 0) return;
 
     if (!d.isBoss) {
       d.timeLeft -= dt;
       const progress = Math.max(0, d.timeLeft / d.duration);
       const secsLeft = Math.ceil(d.timeLeft);
-      if (secsLeft <= 3 && secsLeft > 0 && secsLeft < d.lastTickBeat) {
-        d.lastTickBeat = secsLeft;
-        sfx('tick');
-      }
+      if (secsLeft <= 3 && secsLeft > 0 && secsLeft < d.lastTickBeat) { d.lastTickBeat = secsLeft; sfx('tick'); }
       if (runtime.disguiseActive) {
         const fill = document.getElementById('gdoc-rd-progress-fill');
         if (fill) fill.style.width = `${(progress * 100).toFixed(1)}%`;
       } else if (window.PixelStudio) {
         const tCanvas = document.getElementById('rd-timer-canvas');
         syncCanvasSize(tCanvas);
-        window.PixelStudio.renderBottomTimer(tCanvas, {
-          progress,
-          turbo: runtime.mode === 'turbo',
-          slammed: false,
-          isBoss: d.isBoss,
-          frame: d.frame
-        });
+        window.PixelStudio.renderBottomTimer(tCanvas, { progress, turbo: runtime.mode === 'turbo', slammed: false, isBoss: d.isBoss, frame: d.frame });
       }
     }
 
-    if (d.outcome === 'win') {
-      concludeDocketStage(true);
-    } else if (d.outcome === 'lose') {
-      concludeDocketStage(false);
-    } else if (!d.isBoss && d.timeLeft <= 0) {
+    if (d.outcome === 'win') concludeDocketStage(true);
+    else if (d.outcome === 'lose') concludeDocketStage(false);
+    else if (!d.isBoss && d.timeLeft <= 0) {
       d.timeLeft = 0;
       d.objectionHold = runtime.disguiseActive ? 0.35 : 0.72;
-      sfx('slam');
-      triggerScreenShake();
-      if (!runtime.disguiseActive) {
-        document.getElementById('rd-objection-burst')?.classList.remove('hidden');
-      } else {
-        const gStatus = document.getElementById('gdoc-rd-status');
-        if (gStatus) gStatus.textContent = 'OBJECTION! — Evaluating Exhibit Result...';
-      }
+      sfx('slam'); triggerScreenShake();
+      if (!runtime.disguiseActive) document.getElementById('rd-objection-burst')?.classList.remove('hidden');
     }
   }
 
   function concludeDocketStage(won) {
-    const d = runtime.docket;
-    const turbo = runtime.mode === 'turbo';
+    const d = runtime.docket, turbo = runtime.mode === 'turbo';
     if (runtime.doubleXpGames > 0) runtime.doubleXpGames--;
     updateHallStatusPill();
 
     if (won) {
-      if (!d.isBoss) {
-        const rew = awardProgress(30, 8);
-        d.runXp += rew.xpGain;
-        d.runTokens += rew.tokGain;
-      } else {
-        if (d.lives < 4) d.lives++;
-        if (turbo) save.stats.turboClears++;
-        toast('BOSS DOCKET CLEARED! +1 HALL PASS');
-      }
+      if (!d.isBoss) { const rew = awardProgress(30, 8); d.runXp += rew.xpGain; d.runTokens += rew.tokGain; }
+      else { if (d.lives < 4) d.lives++; if (turbo) save.stats.turboClears++; toast('BOSS CLEARED! +1 HALL PASS'); }
       if (d.stage > save.stats.bestDocketStreak) save.stats.bestDocketStreak = d.stage;
       d.stage++;
     } else {
-      d.lives = Math.max(0, d.lives - 1);
-      sfx('fail');
-      triggerScreenShake();
+      d.lives = Math.max(0, d.lives - 1); sfx('fail'); triggerScreenShake();
     }
 
-    persistSave();
-    updateDocketHUD();
-
-    let kind = won ? 'win' : 'loss';
-    let stamp = won ? 'SUSTAINED!' : 'OVERRULED!';
+    persistSave(); updateDocketHUD();
+    let kind = won ? 'win' : 'loss', stamp = won ? 'SUSTAINED!' : 'OVERRULED!';
     let sub = won ? `ADVANCING TO DOCKET #${String(d.stage).padStart(2, '0')}` : `HALL PASSES LEFT: ${d.lives}`;
+    if (d.lives <= 0) { kind = 'loss'; stamp = 'OUT OF PASSES!'; sub = 'CALCULATING FINAL VERDICT...'; }
+    else if (won && d.stage % 10 === 0) { kind = 'boss'; stamp = 'BOSS DOCKET!'; sub = 'DEFEAT THE BOSS FOR +1 HALL PASS!'; }
+    else if (won && (d.stage - 1) % 4 === 0) { kind = 'speed'; stamp = turbo ? 'TURBO SPEED UP!' : 'SPEED UP!'; sub = 'FASTER CHALK RAIL — LOCK IN!'; }
 
-    if (d.lives <= 0) {
-      kind = 'loss'; stamp = 'OUT OF PASSES!'; sub = 'CALCULATING FINAL VERDICT...';
-    } else if (won && d.stage % 10 === 0) {
-      kind = 'boss'; stamp = 'BOSS DOCKET!'; sub = 'DEFEAT THE PROFESSOR FOR +1 HALL PASS!';
-    } else if (won && (d.stage - 1) % 4 === 0) {
-      kind = 'speed'; stamp = turbo ? 'TURBO SPEED UP!' : 'SPEED UP!'; sub = 'FASTER CHALK RAIL — LOCK IN!';
-    }
-
-    d.inIntermission = true;
-    d.interKind = kind;
-    d.interElapsed = 0;
+    d.inIntermission = true; d.interKind = kind; d.interElapsed = 0;
     d.interDuration = !won ? (turbo ? 1.65 : 2.1) : (turbo ? 1.35 : 1.85);
 
-    if (runtime.disguiseActive) {
-      const gStatus = document.getElementById('gdoc-rd-status');
-      if (gStatus) gStatus.textContent = `Updating Exhibit #${String(d.stage).padStart(2, '0')}... [${stamp}]`;
-    } else {
-      const inter = document.getElementById('rd-intermission');
-      const stampEl = document.getElementById('rd-inter-stamp');
-      const subEl = document.getElementById('rd-inter-sub');
-      const lostBanner = document.getElementById('rd-life-lost-alert');
-      const lostRem = document.getElementById('rd-life-lost-rem');
-
+    if (!runtime.disguiseActive) {
+      const stampEl = document.getElementById('rd-inter-stamp'), subEl = document.getElementById('rd-inter-sub');
+      const lostBanner = document.getElementById('rd-life-lost-alert'), lostRem = document.getElementById('rd-life-lost-rem');
       if (stampEl) { stampEl.textContent = stamp; stampEl.className = `rd-inter-stamp ${kind}`; }
       if (subEl) subEl.textContent = sub;
-
       if (lostBanner) {
         if (!won) {
-          if (lostRem) {
-            lostRem.textContent = d.lives > 0
-              ? `${d.lives} HALL ${d.lives === 1 ? 'PASS' : 'PASSES'} REMAINING`
-              : '0 HALL PASSES LEFT — CASE DISMISSED!';
-          }
+          if (lostRem) lostRem.textContent = d.lives > 0 ? `${d.lives} HALL ${d.lives === 1 ? 'PASS' : 'PASSES'} REMAINING` : '0 HALL PASSES LEFT — CASE DISMISSED!';
           lostBanner.classList.remove('hidden');
-        } else {
-          lostBanner.classList.add('hidden');
-        }
+        } else lostBanner.classList.add('hidden');
       }
-      inter?.classList.remove('hidden');
+      document.getElementById('rd-intermission')?.classList.remove('hidden');
     }
   }
 
   function showDocketLoseScreen() {
     const d = runtime.docket;
     d.gameOverScreen = true;
-    const cleared = Math.max(0, d.stage - 1);
-    const wasTurbo = runtime.mode === 'turbo';
     if (runtime.disguiseActive) exitDisguiseMode();
-
-    document.getElementById('rd-go-kicker').textContent = `${wasTurbo ? 'TURBO DOCKET' : 'ROCKET DOCKET'} • CASE DISMISSED`;
-    document.getElementById('rd-go-stages').textContent = String(cleared);
+    document.getElementById('rd-go-kicker').textContent = `${runtime.mode === 'turbo' ? 'TURBO DOCKET' : 'ROCKET DOCKET'} • CASE DISMISSED`;
+    document.getElementById('rd-go-stages').textContent = String(Math.max(0, d.stage - 1));
     document.getElementById('rd-go-best').textContent = String(save.stats.bestDocketStreak);
     document.getElementById('rd-go-score').textContent = String(d.runScore);
     document.getElementById('rd-go-rewards').textContent = `+${d.runXp} XP / ★${d.runTokens}`;
@@ -1270,498 +1139,147 @@
   }
 
   /* ========================================================================
-     SUSPICION, COLD CALLS & SECRET B-E-N-O UNLOCK
+     SUSPICION, COLD CALLS & SECRET B-E-N-O
      ======================================================================== */
   function tickSuspicion(dt) {
     if (isMobileViewport() || !save.schoolMode || !save.profInRoom) return;
     if (!runtime.started || runtime.paused || runtime.coldCallActive || runtime.detentionActive) return;
-
-    if (runtime.glancingUp) {
-      runtime.suspicion = Math.max(0, runtime.suspicion - 19 * dt);
-    } else if (runtime.disguiseActive && runtime.fakeTyping) {
-      runtime.suspicion = Math.max(0, runtime.suspicion - 15 * dt);
-    } else {
+    if (runtime.glancingUp) runtime.suspicion = Math.max(0, runtime.suspicion - 19 * dt);
+    else if (runtime.disguiseActive && runtime.fakeTyping) runtime.suspicion = Math.max(0, runtime.suspicion - 15 * dt);
+    else {
       let rate = runtime.disguiseActive ? 1.05 : 2.35;
       if (input.action || input.left || input.right) rate *= 1.35;
       runtime.suspicion = Math.min(100, runtime.suspicion + rate * dt);
     }
     updateSuspicionUI();
-
-    if (runtime.suspicion >= 100) {
-      runtime.suspicion = 100;
-      updateSuspicionUI();
-      handleSuspicionMaxed();
-    }
+    if (runtime.suspicion >= 100) { runtime.suspicion = 100; updateSuspicionUI(); handleSuspicionMaxed(); }
   }
 
   function updateSuspicionUI() {
     const pct = Math.round(runtime.suspicion);
-    const pctEl = document.getElementById('hud-suspicion-pct');
-    const barEl = document.getElementById('suspicion-bar-fill');
-    const gPill = document.getElementById('gdoc-stealth-pill');
+    const pctEl = document.getElementById('hud-suspicion-pct'), barEl = document.getElementById('suspicion-bar-fill');
     if (pctEl) pctEl.textContent = `${pct}%`;
     if (barEl) barEl.style.width = `${pct}%`;
     document.body.classList.toggle('suspicion-warn', pct >= 50 && pct < 80);
     document.body.classList.toggle('suspicion-danger', pct >= 80);
-    if (gPill) {
-      const stageWord = pct >= 85 ? 'Comment Pending' : pct >= 55 ? 'Viewing' : pct >= 25 ? 'Reviewing' : 'Editing';
-      gPill.textContent = `${runtime.fakeTypeWordCount.toLocaleString()} words • ${stageWord} (${pct}%)`;
-    }
-    if (window.PixelStudio) {
-      window.PixelStudio.setHallTelemetry({
-        suspicion: runtime.suspicion,
-        glancingUp: runtime.glancingUp,
-        inClass: !!save.inClassValue,
-        dayMode: save.dayMode,
-        profInRoom: !!save.profInRoom && !!save.schoolMode,
-        schoolMode: !!save.schoolMode
-      });
-    }
+    if (window.PixelStudio) window.PixelStudio.setHallTelemetry({ suspicion: runtime.suspicion, glancingUp: runtime.glancingUp, inClass: !!save.inClassValue, dayMode: save.dayMode, profInRoom: !!save.profInRoom && !!save.schoolMode, schoolMode: !!save.schoolMode });
   }
 
   function updateHallStatusPill() {
     const pill = document.getElementById('hall-status-pill');
     if (!pill) return;
-    if (runtime.doubleXpGames > 0) {
-      pill.textContent = `DOUBLE-OR-NOTHING (${runtime.doubleXpGames} LEFT • 2× XP & TOKENS)`;
-      pill.classList.remove('hidden');
-    } else {
-      pill.classList.add('hidden');
-    }
+    if (runtime.doubleXpGames > 0) { pill.textContent = `DOUBLE-OR-NOTHING (${runtime.doubleXpGames} LEFT • 2× XP)`; pill.classList.remove('hidden'); }
+    else pill.classList.add('hidden');
   }
 
-  function handleSuspicionMaxed() {
-    resetHeldInputs();
-    if (save.inClassValue) triggerColdCall();
-    else triggerRecoveryRoulette('100% SUSPICION • LAPTOP CONFISCATED!');
-  }
+  function handleSuspicionMaxed() { resetHeldInputs(); if (save.inClassValue) triggerColdCall(); else triggerRecoveryRoulette(); }
 
   function checkSecretBypassCombo() {
-    const comboHeld = heldKeyCodes.has('KeyB') && heldKeyCodes.has('KeyE') && heldKeyCodes.has('KeyN') && heldKeyCodes.has('KeyO');
-    if (!comboHeld) return;
-
+    if (!(heldKeyCodes.has('KeyB') && heldKeyCodes.has('KeyE') && heldKeyCodes.has('KeyN') && heldKeyCodes.has('KeyO'))) return;
     if (runtime.paused && runtime.activePadTab === 'games' && !save.devBossUnlock) {
-      save.devBossUnlock = true;
-      persistSave();
-      renderNotepadTab('games');
-      sfx('win');
+      save.devBossUnlock = true; persistSave(); renderNotepadTab('games'); sfx('win');
       toast('BENO OVERRIDE — ALL 20 BOSSES UNLOCKED!');
     }
-
     if (runtime.coldCallActive || save.lockoutUntil > Date.now()) {
-      clearInterval(ccCountdownId);
-      clearInterval(runtime.lockoutInterval);
-      save.lockoutUntil = 0;
-      persistSave();
-      runtime.coldCallActive = false;
-      runtime.activeColdCall = null;
-      runtime.suspicion = 0;
+      clearInterval(ccCountdownId); clearInterval(runtime.lockoutInterval);
+      save.lockoutUntil = 0; persistSave(); runtime.coldCallActive = false; runtime.activeColdCall = null; runtime.suspicion = 0;
       document.getElementById('coldcall-modal')?.classList.add('hidden');
       document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
-      document.getElementById('gdoc-diagram-figure')?.classList.remove('hidden');
-      if (runtime.docket.active) runtime.docket.readyPause = 1.0;
-      updateSuspicionUI();
-      sfx('win');
-      toast('BENO OVERRIDE — COLD CALL LOCK BYPASSED!');
+      updateSuspicionUI(); sfx('win'); toast('BENO OVERRIDE — LOCK BYPASSED!');
     }
   }
 
   let ccCountdownId = null;
-
-  function getCustomProfName() {
-    const raw = window.PixelStudio && window.PixelStudio.getState().professor.name;
-    return (raw || 'PROF. STERLING').trim().toUpperCase();
-  }
+  function getCustomProfName() { return ((window.PixelStudio && window.PixelStudio.getState().professor.name) || 'PROF. STERLING').trim().toUpperCase(); }
 
   function triggerColdCall() {
     if (runtime.coldCallActive || !window.ColdCallBank) return;
     runtime.coldCallActive = true;
     const board = window.PixelStudio ? window.PixelStudio.getActiveBoardSlide() : { subject: 'Torts', subtopic: 'Proximate Cause' };
     const question = window.ColdCallBank.pickQuestion(board, save.recentColdCalls);
-    save.recentColdCalls.push(question.id);
-    if (save.recentColdCalls.length > 20) save.recentColdCalls.shift();
-    persistSave();
-
+    save.recentColdCalls.push(question.id); if (save.recentColdCalls.length > 20) save.recentColdCalls.shift(); persistSave();
     runtime.activeColdCall = { question, profName: getCustomProfName(), timeLeft: 22, stage: 'question' };
     renderColdCallUI();
-
     clearInterval(ccCountdownId);
     ccCountdownId = setInterval(() => {
-      if (!runtime.activeColdCall || runtime.activeColdCall.stage !== 'question') {
-        clearInterval(ccCountdownId);
-        return;
-      }
+      if (!runtime.activeColdCall || runtime.activeColdCall.stage !== 'question') { clearInterval(ccCountdownId); return; }
       runtime.activeColdCall.timeLeft -= 0.1;
-      const pct = Math.max(0, (runtime.activeColdCall.timeLeft / 22) * 100);
-      const fill = document.getElementById('cc-timer-fill');
-      if (fill) fill.style.width = `${pct}%`;
-      const gTimer = document.getElementById('gdoc-cc-timer');
-      if (gTimer) gTimer.textContent = `Resolves in ${Math.max(0, Math.ceil(runtime.activeColdCall.timeLeft))}s`;
-      if (runtime.activeColdCall.timeLeft <= 0) {
-        clearInterval(ccCountdownId);
-        resolveColdCallAnswer(-1);
-      }
+      const fill = document.getElementById('cc-timer-fill'); if (fill) fill.style.width = `${Math.max(0, (runtime.activeColdCall.timeLeft / 22) * 100)}%`;
+      if (runtime.activeColdCall.timeLeft <= 0) { clearInterval(ccCountdownId); resolveColdCallAnswer(-1); }
     }, 100);
   }
 
   function renderColdCallUI() {
-    const cc = runtime.activeColdCall;
-    if (!cc) return;
-    const profName = getCustomProfName();
-    cc.profName = profName;
+    const cc = runtime.activeColdCall; if (!cc) return;
     const portrait = document.getElementById('coldcall-prof-canvas');
     if (window.PixelStudio && portrait) window.PixelStudio.drawPortrait(portrait, 'professor', window.PixelStudio.getState().professor, 'coldcall');
-    const ccHead = document.getElementById('cc-prof-heading');
-    if (ccHead) ccHead.textContent = `${profName} CALLED ON YOU!`;
-    const lockLine = document.getElementById('cc-lockout-prof-line');
-    if (lockLine) lockLine.textContent = `${profName} LOCKED YOUR ARCADE — PAY ATTENTION!`;
-
-    const modal = document.getElementById('coldcall-modal');
-    const gCard = document.getElementById('gdoc-coldcall-card');
-    const gFig = document.getElementById('gdoc-diagram-figure');
-
-    if (runtime.disguiseActive) {
-      modal?.classList.add('hidden');
-      renderStealthColdCallCard(cc);
-      gCard?.classList.remove('hidden');
-      if (cc.stage === 'lockout') gFig?.classList.add('hidden');
-    } else {
-      gCard?.classList.add('hidden');
-      gFig?.classList.remove('hidden');
-      renderDesktopColdCallModal(cc);
-      modal?.classList.remove('hidden');
-    }
-  }
-
-  function renderDesktopColdCallModal(cc) {
-    const qStage = document.getElementById('cc-question-stage');
-    const dStage = document.getElementById('cc-don-stage');
-    const lStage = document.getElementById('cc-lockout-stage');
-    qStage.classList.toggle('hidden', cc.stage !== 'question');
-    dStage.classList.toggle('hidden', cc.stage !== 'don');
-    lStage.classList.toggle('hidden', cc.stage !== 'lockout');
-
+    document.getElementById('coldcall-modal')?.classList.toggle('hidden', runtime.disguiseActive);
+    const qStage = document.getElementById('cc-question-stage'), dStage = document.getElementById('cc-don-stage'), lStage = document.getElementById('cc-lockout-stage');
+    qStage?.classList.toggle('hidden', cc.stage !== 'question');
+    dStage?.classList.toggle('hidden', cc.stage !== 'don');
+    lStage?.classList.toggle('hidden', cc.stage !== 'lockout');
     if (cc.stage === 'question' && cc.question) {
-      document.getElementById('cc-subject-tag').textContent = `COLD CALL • ${cc.question.subject.toUpperCase()} (${cc.question.rule})`;
       document.getElementById('cc-question-text').textContent = cc.question.q;
-      const choicesEl = document.getElementById('cc-choices');
-      choicesEl.innerHTML = '';
-      const letters = ['A', 'B', 'C', 'D'];
-      cc.question.choices.forEach((choiceText, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'cc-choice-btn';
-        btn.textContent = `[ ${letters[idx]} ] ${choiceText}`;
-        btn.onclick = () => resolveColdCallAnswer(idx);
-        choicesEl.appendChild(btn);
+      const choicesEl = document.getElementById('cc-choices'); choicesEl.innerHTML = '';
+      cc.question.choices.forEach((c, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-choice-btn';
+        b.textContent = `[ ${['A', 'B', 'C', 'D'][i]} ] ${c}`; b.onclick = () => resolveColdCallAnswer(i);
+        choicesEl.appendChild(b);
       });
     } else if (cc.stage === 'don') {
-      document.getElementById('btn-cc-safe').onclick = finishColdCallSafeReset;
-      document.getElementById('btn-cc-double').onclick = finishColdCallDoubleOrNothing;
-    } else if (cc.stage === 'lockout') {
-      bindDesktopLockoutNotes();
+      document.getElementById('btn-cc-safe').onclick = () => { runtime.suspicion = 50; runtime.coldCallActive = false; document.getElementById('coldcall-modal')?.classList.add('hidden'); updateSuspicionUI(); };
+      document.getElementById('btn-cc-double').onclick = () => { runtime.suspicion = 0; runtime.doubleXpGames = 3; runtime.coldCallActive = false; document.getElementById('coldcall-modal')?.classList.add('hidden'); triggerRecoveryRoulette(); };
     }
   }
 
-  function renderStealthColdCallCard(cc) {
-    const author = document.getElementById('gdoc-cc-author');
-    const timer = document.getElementById('gdoc-cc-timer');
-    const body = document.getElementById('gdoc-cc-body');
-    if (!body) return;
-    if (cc.stage === 'question' && cc.question) {
-      author.textContent = `Comment from ${cc.profName} — ${cc.question.subject} (${cc.question.rule})`;
-      timer.textContent = `Resolves in ${Math.max(0, Math.ceil(cc.timeLeft))}s`;
-      body.innerHTML = `<p style="margin:0 0 8px;"><strong>Question:</strong> ${escapeHtml(cc.question.q)}</p>`;
-      const letters = ['A', 'B', 'C', 'D'];
-      cc.question.choices.forEach((choiceText, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'gdoc-comment-choice';
-        btn.textContent = `${letters[idx]}. ${choiceText}`;
-        btn.onclick = () => resolveColdCallAnswer(idx);
-        body.appendChild(btn);
-      });
-    } else if (cc.stage === 'don') {
-      author.textContent = `Comment from ${cc.profName} — Verified`;
-      timer.textContent = 'Resolved';
-      body.innerHTML = `
-        <p style="margin:0 0 6px;"><strong>Correct:</strong> ${escapeHtml(cc.question ? cc.question.explanation : '')}</p>
-        <button type="button" class="gdoc-comment-btn" id="gdoc-btn-safe">Keep Safe Reset (50%)</button>
-        <button type="button" class="gdoc-comment-btn" id="gdoc-btn-don">Double or Nothing (Spin Heist Wheel)</button>
-      `;
-      body.querySelector('#gdoc-btn-safe').onclick = finishColdCallSafeReset;
-      body.querySelector('#gdoc-btn-don').onclick = finishColdCallDoubleOrNothing;
-    } else if (cc.stage === 'lockout') {
-      author.textContent = `${cc.profName} — Document Temporarily Read-Only`;
-      body.innerHTML = `
-        <p style="margin:0 0 6px;">Paste 60+ words of class notes to re-enable Figure 2.1:</p>
-        <textarea id="gdoc-lock-notes" rows="4" style="width:100%;font-family:Georgia,serif;font-size:12px;padding:6px;border:1px solid #94a3b8;"></textarea>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-          <span id="gdoc-lock-status" style="font-size:11px;color:#5f6368;">Review timer active...</span>
-          <button type="button" class="gdoc-comment-btn" id="gdoc-lock-btn" disabled>Verify &amp; Resume</button>
-        </div>
-      `;
-      bindStealthLockoutNotes();
-    }
-  }
-
-  function resolveColdCallAnswer(pickedIdx) {
+  function resolveColdCallAnswer(idx) {
     clearInterval(ccCountdownId);
-    const cc = runtime.activeColdCall;
-    if (!cc || !cc.question) return;
-    if (pickedIdx === cc.question.answer) {
-      save.stats.coldCallsSurvived++;
-      awardProgress(65, 20);
-      persistSave();
-      cc.stage = 'don';
-      renderColdCallUI();
-    } else {
-      save.stats.coldCallsMissed++;
-      save.lockoutUntil = Date.now() + 20 * 60 * 1000;
-      persistSave();
-      cc.stage = 'lockout';
-      startLockoutTicker();
-      renderColdCallUI();
-    }
+    const cc = runtime.activeColdCall; if (!cc || !cc.question) return;
+    if (idx === cc.question.answer) { save.stats.coldCallsSurvived++; awardProgress(65, 20); cc.stage = 'don'; }
+    else { save.stats.coldCallsMissed++; save.lockoutUntil = Date.now() + 20 * 60 * 1000; cc.stage = 'lockout'; }
+    persistSave(); renderColdCallUI();
   }
 
-  function finishColdCallSafeReset() {
-    runtime.suspicion = 50; runtime.coldCallActive = false; runtime.activeColdCall = null;
-    document.getElementById('coldcall-modal')?.classList.add('hidden');
-    document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
-    if (runtime.docket.active) runtime.docket.readyPause = 1.0;
-    updateSuspicionUI();
-    toast('COLD CALL SURVIVED — SUSPICION RESET TO 50%');
-  }
-
-  function finishColdCallDoubleOrNothing() {
-    runtime.suspicion = 0; runtime.doubleXpGames = 3; runtime.coldCallActive = false; runtime.activeColdCall = null;
-    document.getElementById('coldcall-modal')?.classList.add('hidden');
-    document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
-    if (runtime.disguiseActive) exitDisguiseMode();
-    updateSuspicionUI(); updateHallStatusPill();
-    triggerRecoveryRoulette('DOUBLE-OR-NOTHING • WIN HEIST FOR 0% + 2× XP!');
-  }
-
-  function startLockoutTicker() {
-    clearInterval(runtime.lockoutInterval);
-    runtime.lockoutInterval = setInterval(updateLockoutDisplay, 1000);
-  }
-
-  function updateLockoutDisplay() {
-    const rem = Math.max(0, Math.ceil((save.lockoutUntil - Date.now()) / 1000));
-    const clockEl = document.getElementById('cc-lockout-clock');
-    if (clockEl) clockEl.textContent = formatMMSS(rem);
-    const gTimer = document.getElementById('gdoc-cc-timer');
-    if (gTimer && runtime.activeColdCall && runtime.activeColdCall.stage === 'lockout') gTimer.textContent = `Read-Only (${formatMMSS(rem)})`;
-
-    const deskNotes = document.getElementById('cc-notes-input');
-    const deskStatus = document.getElementById('cc-notes-status');
-    const deskBtn = document.getElementById('btn-cc-unlock');
-    if (deskNotes && deskStatus && deskBtn) {
-      const res = window.ColdCallBank.verifyClassNotes(deskNotes.value);
-      deskStatus.textContent = rem > 0 ? `Wait out timer (${formatMMSS(rem)}). Notes: ${res.wordCount}/60 words.` : res.message;
-      deskBtn.disabled = rem > 0 || !res.ok;
-    }
-  }
-
-  function completeLockoutUnlock() {
-    save.lockoutUntil = 0; persistSave(); clearInterval(runtime.lockoutInterval);
-    runtime.suspicion = 0; runtime.coldCallActive = false; runtime.activeColdCall = null;
-    document.getElementById('coldcall-modal')?.classList.add('hidden');
-    document.getElementById('gdoc-coldcall-card')?.classList.add('hidden');
-    document.getElementById('gdoc-diagram-figure')?.classList.remove('hidden');
-    if (runtime.docket.active) runtime.docket.readyPause = 1.0;
-    updateSuspicionUI();
-    toast('CLASS NOTES VERIFIED — LAPTOP UNLOCKED!');
-  }
-
-  function bindDesktopLockoutNotes() {
-    const notesEl = document.getElementById('cc-notes-input');
-    const unlockBtn = document.getElementById('btn-cc-unlock');
-    if (notesEl) notesEl.oninput = updateLockoutDisplay;
-    if (unlockBtn) unlockBtn.onclick = completeLockoutUnlock;
-    updateLockoutDisplay();
-  }
-
-  function bindStealthLockoutNotes() {
-    const notesEl = document.getElementById('gdoc-lock-notes');
-    const unlockBtn = document.getElementById('gdoc-lock-btn');
-    if (notesEl) notesEl.oninput = () => {
-      const res = window.ColdCallBank.verifyClassNotes(notesEl.value);
-      const rem = Math.max(0, Math.ceil((save.lockoutUntil - Date.now()) / 1000));
-      if (unlockBtn) unlockBtn.disabled = rem > 0 || !res.ok;
-    };
-    if (unlockBtn) unlockBtn.onclick = completeLockoutUnlock;
-  }
-
-  const RECOVERY_HEISTS = [
-    { key: 'swipe', short: 'DESK SWIPE', label: 'DESK SWIPE HEIST', col: '#ef4444', desc: 'Mash [SPACE] ONLY while the professor faces the board!' },
-    { key: 'chalk', short: 'CHALK DODGE', label: 'CHALK STORM DODGE', col: '#f59e0b', desc: 'Dodge chalk with [A / D] for 5.5s!' },
-    { key: 'stealth', short: 'AISLE SNEAK', label: 'HALLWAY GAZE SNEAK', col: '#22c55e', desc: 'Hold [W / SPACE] between sweeping beams!' },
-    { key: 'locker', short: 'LOCKER CRACK', label: 'CONFISCATION LOCKER', col: '#3b82f6', desc: 'Lock all 3 tumblers in gold with [SPACE]!' },
-    { key: 'decoy', short: 'DECOY TOSS', label: 'PAPER BALL DECOY', col: '#a855f7', desc: 'Stop cursor in green with [SPACE]!' }
-  ];
-
-  function drawRouletteWheel(canvas, angle) {
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2, r = Math.min(W, H) / 2 - 12;
-    ctx.clearRect(0, 0, W, H);
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
-    const slice = (Math.PI * 2) / RECOVERY_HEISTS.length;
-    RECOVERY_HEISTS.forEach((h, i) => {
-      ctx.fillStyle = h.col;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, i * slice, (i + 1) * slice); ctx.closePath(); ctx.fill();
-    });
-    ctx.restore();
-  }
-
-  function triggerRecoveryRoulette(kickerText) {
+  function triggerRecoveryRoulette() {
     if (runtime.detentionActive) return;
-    if (runtime.disguiseActive) exitDisguiseMode();
     runtime.detentionActive = true;
-    const chosenIdx = Math.floor(Math.random() * RECOVERY_HEISTS.length);
-    const chosen = RECOVERY_HEISTS[chosenIdx];
     const modal = document.getElementById('detention-modal');
-    document.getElementById('det-kicker').textContent = kickerText || '100% SUSPICION • LAPTOP CONFISCATED!';
-    document.getElementById('det-title').textContent = chosen.label;
-    document.getElementById('det-desc').textContent = chosen.desc;
-    const wheelCanvas = document.getElementById('det-wheel-canvas');
-    const startBtn = document.getElementById('btn-det-start-game');
-    document.getElementById('det-wheel-wrap').classList.remove('hidden');
-    document.getElementById('det-stage-wrap').classList.add('hidden');
-    startBtn.classList.add('hidden');
-    document.getElementById('btn-det-continue').classList.add('hidden');
-    modal.classList.remove('hidden');
-
-    const startTs = performance.now();
-    function spin(now) {
-      const u = Math.min(1, (now - startTs) / 1400);
-      drawRouletteWheel(wheelCanvas, (1 - Math.pow(1 - u, 3)) * Math.PI * 8);
-      if (u < 1) requestAnimationFrame(spin);
-      else {
-        startBtn.textContent = `PLAY: ${chosen.short}`;
-        startBtn.classList.remove('hidden');
-        startBtn.onclick = () => {
-          document.getElementById('det-wheel-wrap').classList.add('hidden');
-          startBtn.classList.add('hidden');
-          finishRecoveryHeist(true);
-        };
-      }
-    }
-    requestAnimationFrame(spin);
-  }
-
-  function finishRecoveryHeist(won) {
     const contBtn = document.getElementById('btn-det-continue');
-    if (won) {
-      save.stats.heistsWon++;
-      awardProgress(55, 18);
-      persistSave();
-      contBtn.textContent = 'CLAIM LAPTOP & RETURN TO DESK';
-      contBtn.classList.remove('hidden');
-      contBtn.onclick = () => {
-        runtime.detentionActive = false; runtime.suspicion = 0;
-        document.getElementById('detention-modal')?.classList.add('hidden');
-        if (runtime.docket.active) runtime.docket.readyPause = 1.0;
-        updateSuspicionUI(); updateHallStatusPill();
-      };
-    }
+    modal?.classList.remove('hidden');
+    contBtn?.classList.remove('hidden');
+    contBtn.textContent = 'CLAIM LAPTOP & RETURN';
+    contBtn.onclick = () => { runtime.detentionActive = false; runtime.suspicion = 0; modal?.classList.add('hidden'); updateSuspicionUI(); };
   }
 
-  function toggleDisguiseMode() {
-    if (isMobileViewport() || !save.schoolMode || runtime.detentionActive) return;
-    if (runtime.disguiseActive) exitDisguiseMode();
-    else enterDisguiseMode();
-  }
-
-  function enterDisguiseMode() {
-    closeNotepad(); hideTitleScreen();
-    runtime.disguiseActive = true; runtime.fakeTyping = false;
-    document.body.classList.add('disguise-active');
-    document.getElementById('disguise-shell')?.classList.remove('hidden');
-    syncDisguiseOutlineWithBoard();
-    mountCanvasIntoDisguise();
-    if (runtime.coldCallActive && runtime.activeColdCall) renderColdCallUI();
-    document.title = 'Class_Outline_Notes - Google Docs';
-    const fav = document.getElementById('dynamic-favicon');
-    if (fav) fav.href = GDOC_FAVICON;
-  }
-
-  function exitDisguiseMode() {
-    runtime.disguiseActive = false; runtime.fakeTyping = false;
-    document.body.classList.remove('disguise-active');
-    document.getElementById('disguise-shell')?.classList.add('hidden');
-    restoreCanvasFromDisguise();
-    if (runtime.coldCallActive && runtime.activeColdCall) renderColdCallUI();
-    document.title = ORIGINAL_TITLE;
-    const fav = document.getElementById('dynamic-favicon');
-    if (fav) fav.href = ARCADE_FAVICON;
-  }
-
-  function mountCanvasIntoDisguise() {
-    const slot = document.getElementById('disguise-game-slot');
-    if (!slot) return;
-    slot.innerHTML = ''; slot.appendChild(sharedGameCanvas); syncCanvasSize(sharedGameCanvas);
-  }
-
-  function restoreCanvasFromDisguise() {
-    if (runtime.activeSlide && sharedGameCanvas.parentElement !== runtime.activeSlide) {
-      runtime.activeSlide.appendChild(sharedGameCanvas); syncCanvasSize(sharedGameCanvas);
-    }
-  }
-
+  function toggleDisguiseMode() { if (isMobileViewport() || !save.schoolMode || runtime.detentionActive) return; runtime.disguiseActive ? exitDisguiseMode() : enterDisguiseMode(); }
+  function enterDisguiseMode() { closeNotepad(); hideTitleScreen(); runtime.disguiseActive = true; document.body.classList.add('disguise-active'); document.getElementById('disguise-shell')?.classList.remove('hidden'); mountCanvasIntoDisguise(); document.title = 'Class_Outline_Notes - Google Docs'; }
+  function exitDisguiseMode() { runtime.disguiseActive = false; document.body.classList.remove('disguise-active'); document.getElementById('disguise-shell')?.classList.add('hidden'); restoreCanvasFromDisguise(); document.title = ORIGINAL_TITLE; }
+  function mountCanvasIntoDisguise() { const s = document.getElementById('disguise-game-slot'); if (s) { s.innerHTML = ''; s.appendChild(sharedGameCanvas); syncCanvasSize(sharedGameCanvas); } }
+  function restoreCanvasFromDisguise() { if (runtime.activeSlide && sharedGameCanvas.parentElement !== runtime.activeSlide) { runtime.activeSlide.appendChild(sharedGameCanvas); syncCanvasSize(sharedGameCanvas); } }
   function syncDisguiseOutlineWithBoard() {
     if (!window.ColdCallBank) return;
-    const subject = runtime.currentBoardSlide ? runtime.currentBoardSlide.subject : 'Torts';
-    const prose = window.ColdCallBank.getOutlineProse(subject);
-    const topEl = document.getElementById('gdoc-outline-top');
-    const botEl = document.getElementById('gdoc-outline-bottom');
+    const prose = window.ColdCallBank.getOutlineProse(runtime.currentBoardSlide?.subject || 'Torts');
+    const topEl = document.getElementById('gdoc-outline-top'), botEl = document.getElementById('gdoc-outline-bottom');
     if (topEl) topEl.innerHTML = prose.topHtml;
     if (botEl) botEl.innerHTML = prose.bottomHtml;
   }
 
-  function toggleFakeTyping() {
-    runtime.fakeTyping = !runtime.fakeTyping;
-    document.getElementById('gdoc-faketype-box')?.classList.toggle('hidden', !runtime.fakeTyping);
-  }
-
-  function advanceFakeTyping() {
-    if (!window.ColdCallBank) return;
-    const stream = window.ColdCallBank.getFakeTypeText(runtime.currentBoardSlide?.subject || 'Torts');
-    const target = document.getElementById('gdoc-faketype-output');
-    if (!target) return;
-    const chunk = stream.slice(runtime.fakeTypeCursor, runtime.fakeTypeCursor + 6);
-    runtime.fakeTypeCursor = (runtime.fakeTypeCursor + 6) % stream.length;
-    target.textContent += chunk;
-    runtime.fakeTypeWordCount += (chunk.match(/\s/g) || []).length;
-    runtime.suspicion = Math.max(0, runtime.suspicion - 1.6);
-    updateSuspicionUI();
-  }
-
+  /* ========================================================================
+     NOTEPAD MENU (FULL STATS, FULL SHOP THUMBNAILS, GAMES TAB + BOSSES)
+     ======================================================================== */
   function openNotepad(tabKey) {
     if (runtime.coldCallActive || runtime.detentionActive) return;
-    runtime.paused = true;
-    runtime.activePadTab = tabKey || runtime.activePadTab || 'games';
-    resetHeldInputs();
-    document.getElementById('notepad-modal')?.classList.remove('hidden');
+    runtime.paused = true; runtime.activePadTab = tabKey || runtime.activePadTab || 'games';
+    resetHeldInputs(); document.getElementById('notepad-modal')?.classList.remove('hidden');
     if (window.PixelStudio) window.PixelStudio.renderMarginDoodles(isUnlocked);
-    updateRankUI();
-    renderNotepadTab(runtime.activePadTab);
+    updateRankUI(); renderNotepadTab(runtime.activePadTab);
   }
-
-  function closeNotepad() {
-    runtime.paused = false;
-    document.getElementById('notepad-modal')?.classList.add('hidden');
-  }
+  function closeNotepad() { runtime.paused = false; document.getElementById('notepad-modal')?.classList.add('hidden'); }
 
   function updateRankUI() {
     const info = getRankInfo(save.xp);
-    const rankEl = document.getElementById('pad-rank-title');
-    const fillEl = document.getElementById('pad-xp-fill');
-    const xpEl = document.getElementById('pad-xp-text');
-    const tokEl = document.getElementById('pad-tokens-text');
+    const rankEl = document.getElementById('pad-rank-title'), fillEl = document.getElementById('pad-xp-fill');
+    const xpEl = document.getElementById('pad-xp-text'), tokEl = document.getElementById('pad-tokens-text');
     if (rankEl) rankEl.textContent = `RANK ${info.level}: ${info.title}`;
     if (fillEl) fillEl.style.width = `${Math.round(info.progress * 100)}%`;
     if (xpEl) xpEl.textContent = `${info.xp} / ${info.nextXp} XP`;
@@ -1770,9 +1288,7 @@
 
   function renderNotepadTab(tab) {
     runtime.activePadTab = tab;
-    document.querySelectorAll('.modal-tab').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-pad-tab') === tab);
-    });
+    document.querySelectorAll('.modal-tab').forEach((btn) => btn.classList.toggle('active', btn.getAttribute('data-pad-tab') === tab));
     const page = document.getElementById('notepad-page-content');
     if (!page) return;
     if (tab === 'avatars' && window.PixelStudio) window.PixelStudio.mountAvatarCreator(page, { isUnlocked });
@@ -1836,21 +1352,17 @@
     page.querySelector('#btn-export-save').onclick = () => {
       const payload = { save, avatars: window.PixelStudio ? window.PixelStudio.getState() : null };
       const code = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-      const box = page.querySelector('#save-code-box');
-      box.value = code;
+      const box = page.querySelector('#save-code-box'); box.value = code;
       navigator.clipboard?.writeText(code).catch(() => {});
       toast('SAVE CODE COPIED TO CLIPBOARD!');
     };
 
     page.querySelector('#btn-import-save').onclick = () => {
-      const box = page.querySelector('#save-code-box');
       try {
-        const decoded = JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(page.querySelector('#save-code-box').value.trim()))));
         if (decoded.save) { save = Object.assign(cloneObj(DEFAULT_SAVE), decoded.save); persistSave(); }
         if (decoded.avatars && window.PixelStudio) window.PixelStudio.setState(decoded.avatars);
-        applyEnvironmentClasses();
-        toast('SAVE CODE IMPORTED!');
-        renderStatsTab(page);
+        applyEnvironmentClasses(); toast('SAVE CODE IMPORTED!'); renderStatsTab(page);
       } catch (e) { toast('INVALID SAVE CODE'); }
     };
 
@@ -1862,11 +1374,13 @@
       <div class="ink-grid-2">
         <div class="ink-box">
           <h3>ROCKET DOCKET</h3>
+          <p style="margin:0 0 10px;font-size:15px;">9 random games from one pack, followed by that pack’s Boss Encounter (+250 XP &amp; cosmetic unlock).</p>
           <button type="button" class="ink-btn active" id="btn-start-rocket">LAUNCH ROCKET DOCKET</button>
         </div>
-        <div class="ink-box">
-          <h3>TURBO DOCKET (2.5× XP)</h3>
-          <button type="button" class="ink-btn active" id="btn-start-turbo">LAUNCH TURBO DOCKET</button>
+        <div class="ink-box" style="border-color:#991b1b;background:rgba(254, 226, 226, 0.58);">
+          <h3 style="color:#991b1b;">TURBO DOCKET (2.5× XP)</h3>
+          <p style="margin:0 0 10px;font-size:15px;">Starts at 1.45× speed with crimson rail, 9+1 pack cadence, and 2.5× XP &amp; Tokens.</p>
+          <button type="button" class="ink-btn" id="btn-start-turbo" style="background:#dc2626;color:#fff;">LAUNCH TURBO DOCKET</button>
         </div>
       </div>
     `;
@@ -1875,10 +1389,7 @@
   }
 
   function renderGameSelectTab(page) {
-    const orderedPacks = getOrderedPacks();
-    const allGames = getOrderedAllGames();
-    const allBosses = getAllBosses();
-
+    const orderedPacks = getOrderedPacks(), allGames = getOrderedAllGames(), allBosses = getAllBosses();
     const packOptionsHtml = orderedPacks.map((p) =>
       `<option value="${escapeAttr(p.id)}" ${runtime.gsSelectedPack === p.id ? 'selected' : ''}>${escapeHtml(p.num)}: ${escapeHtml(p.name)} (${p.games.length})</option>`
     ).join('');
@@ -1898,24 +1409,9 @@
       <div id="gs-results-body"></div>
     `;
 
-    page.querySelectorAll('[data-gs-mode]').forEach((btn) => {
-      btn.onclick = () => {
-        runtime.gsFilterMode = btn.getAttribute('data-gs-mode');
-        renderGameSelectTab(page);
-      };
-    });
-
-    page.querySelector('#gs-pack-dropdown').addEventListener('change', (e) => {
-      runtime.gsSelectedPack = e.target.value;
-      if (runtime.gsSelectedPack !== 'ALL') runtime.gsFilterMode = 'pack';
-      populateGameSelectBody(page.querySelector('#gs-results-body'));
-    });
-
-    page.querySelector('#gs-search-input').addEventListener('input', (e) => {
-      runtime.gsSearch = e.target.value;
-      populateGameSelectBody(page.querySelector('#gs-results-body'));
-    });
-
+    page.querySelectorAll('[data-gs-mode]').forEach((btn) => { btn.onclick = () => { runtime.gsFilterMode = btn.getAttribute('data-gs-mode'); renderGameSelectTab(page); }; });
+    page.querySelector('#gs-pack-dropdown').addEventListener('change', (e) => { runtime.gsSelectedPack = e.target.value; if (runtime.gsSelectedPack !== 'ALL') runtime.gsFilterMode = 'pack'; populateGameSelectBody(page.querySelector('#gs-results-body')); });
+    page.querySelector('#gs-search-input').addEventListener('input', (e) => { runtime.gsSearch = e.target.value; populateGameSelectBody(page.querySelector('#gs-results-body')); });
     populateGameSelectBody(page.querySelector('#gs-results-body'));
   }
 
@@ -1939,10 +1435,8 @@
     }, { root: scrollRoot, rootMargin: '160px' });
 
     if (runtime.gsFilterMode === 'boss') {
-      const bosses = getAllBosses().filter((b) => !q || `${b.title} ${b.packName} ${b.packNum}`.toLowerCase().includes(q));
-      const grid = document.createElement('div');
-      grid.className = 'gs-card-grid';
-      bosses.forEach((b) => grid.appendChild(createGameSelectCard(b, true)));
+      const grid = document.createElement('div'); grid.className = 'gs-card-grid';
+      getAllBosses().filter((b) => !q || `${b.title} ${b.packName} ${b.packNum}`.toLowerCase().includes(q)).forEach((b) => grid.appendChild(createGameSelectCard(b, true)));
       body.appendChild(grid);
       return;
     }
@@ -1950,27 +1444,21 @@
     const matches = (g) => {
       if (runtime.gsFilterMode === 'fav' && !save.favorites.includes(g.id)) return false;
       if (runtime.gsSelectedPack !== 'ALL' && g.packId !== runtime.gsSelectedPack) return false;
-      if (!q) return true;
-      return `${g.title} ${g.desc} ${g.packName} ${g.packNum}`.toLowerCase().includes(q);
+      return !q || `${g.title} ${g.desc} ${g.packName} ${g.packNum}`.toLowerCase().includes(q);
     };
 
     if (runtime.gsFilterMode === 'pack') {
-      const packs = getOrderedPacks().filter((p) => runtime.gsSelectedPack === 'ALL' || p.id === runtime.gsSelectedPack);
-      packs.forEach((pack) => {
+      getOrderedPacks().filter((p) => runtime.gsSelectedPack === 'ALL' || p.id === runtime.gsSelectedPack).forEach((pack) => {
         const games = pack.games.filter(matches);
         if (!games.length) return;
-        const sec = document.createElement('section');
-        sec.className = 'gs-pack-section';
+        const sec = document.createElement('section'); sec.className = 'gs-pack-section';
         sec.innerHTML = `<div class="gs-pack-head"><h3>${escapeHtml(pack.num)}: ${escapeHtml(pack.name)}</h3></div>`;
-        const grid = document.createElement('div');
-        grid.className = 'gs-card-grid';
+        const grid = document.createElement('div'); grid.className = 'gs-card-grid';
         games.forEach((g) => grid.appendChild(createGameSelectCard(g, false)));
-        sec.appendChild(grid);
-        body.appendChild(sec);
+        sec.appendChild(grid); body.appendChild(sec);
       });
     } else {
-      const grid = document.createElement('div');
-      grid.className = 'gs-card-grid';
+      const grid = document.createElement('div'); grid.className = 'gs-card-grid';
       getOrderedAllGames().filter(matches).forEach((g) => grid.appendChild(createGameSelectCard(g, false)));
       body.appendChild(grid);
     }
@@ -2009,21 +1497,12 @@
     return card;
   }
 
-  // Games Tab selections ALWAYS open in TikTok/single-game replay mode (never Rocket Docket, 0 boss XP)
   function launchSpecificGame(gameId) {
-    closeNotepad();
-    hideTitleScreen();
-    runtime.dailySeedActive = false;
+    closeNotepad(); hideTitleScreen(); runtime.dailySeedActive = false;
     exitDocketMode();
     runtime.launchSource = 'games_tab';
-
     const boss = window.DeweyBossRegistry?.getBossById(gameId);
-    if (boss) {
-      const rest = shuffleArray(getEnabledGamesPool());
-      buildFeed([boss, ...rest], boss.id);
-      return;
-    }
-
+    if (boss) { buildFeed([boss, ...shuffleArray(getEnabledGamesPool())], boss.id); return; }
     const target = window.DeweyArcade.gamesById.get(gameId);
     const rest = shuffleArray(getEnabledGamesPool().filter((g) => g.id !== gameId));
     buildFeed(target ? [target, ...rest] : rest, gameId);
@@ -2043,9 +1522,7 @@
       const owned = isUnlocked(item.id);
       const card = document.createElement('div');
       card.className = 'ink-box';
-      card.style.display = 'flex';
-      card.style.flexDirection = 'column';
-      card.style.gap = '6px';
+      card.style.display = 'flex'; card.style.flexDirection = 'column'; card.style.gap = '6px';
 
       card.innerHTML = `
         <div class="shop-thumb-wrap" data-shop-preview="${escapeAttr(item.id)}"></div>
@@ -2064,11 +1541,8 @@
 
       card.querySelector('button').onclick = () => {
         if (owned || save.tokens < item.cost) return;
-        save.tokens -= item.cost;
-        save.unlocked.push(item.id);
-        persistSave();
-        sfx('win');
-        toast(`UNLOCKED: ${item.name}!`);
+        save.tokens -= item.cost; save.unlocked.push(item.id); persistSave();
+        sfx('win'); toast(`UNLOCKED: ${item.name}!`);
         if (window.PixelStudio) window.PixelStudio.renderMarginDoodles(isUnlocked);
         renderShopTab(page);
       };
@@ -2083,9 +1557,7 @@
       return;
     }
     const c = document.createElement('canvas');
-    c.width = 160;
-    c.height = 90;
-    c.className = 'shop-thumb-canvas';
+    c.width = 160; c.height = 90; c.className = 'shop-thumb-canvas';
     wrap.appendChild(c);
     if (window.PixelStudio && typeof window.PixelStudio.renderShopPreview === 'function') {
       window.PixelStudio.renderShopPreview(c, item);
@@ -2095,38 +1567,18 @@
   function startDailySeed() {
     closeNotepad(); hideTitleScreen(); exitDocketMode();
     runtime.dailySeedActive = true;
-    const rng = seededRandom(getDailySeedNumber());
-    buildFeed(shuffleArray(getOrderedAllGames(), rng).slice(0, 5));
+    buildFeed(shuffleArray(getOrderedAllGames(), seededRandom(getDailySeedNumber())).slice(0, 5));
   }
 
-  function hideTitleScreen() {
-    runtime.started = true;
-    document.getElementById('arcade-title-screen')?.classList.add('hidden');
-  }
-
+  function hideTitleScreen() { runtime.started = true; document.getElementById('arcade-title-screen')?.classList.add('hidden'); }
   function toggleFavorite() {
     if (!runtime.activeGame) return;
-    const id = runtime.activeGame.id;
-    const idx = save.favorites.indexOf(id);
-    if (idx >= 0) save.favorites.splice(idx, 1);
-    else save.favorites.push(id);
-    persistSave();
-    updateFavoriteButtonUI();
+    const id = runtime.activeGame.id, idx = save.favorites.indexOf(id);
+    if (idx >= 0) save.favorites.splice(idx, 1); else save.favorites.push(id);
+    persistSave(); updateFavoriteButtonUI();
   }
-
-  function updateFavoriteButtonUI() {
-    const btn = document.getElementById('btn-action-fav');
-    if (!btn || !runtime.activeGame) return;
-    btn.classList.toggle('favorited', save.favorites.includes(runtime.activeGame.id));
-  }
-
-  function shareCurrentGame() {
-    if (!runtime.activeGame) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('game', runtime.activeGame.id);
-    navigator.clipboard?.writeText(url.toString()).catch(() => {});
-    toast('CHALLENGE LINK COPIED!');
-  }
+  function updateFavoriteButtonUI() { const b = document.getElementById('btn-action-fav'); if (b && runtime.activeGame) b.classList.toggle('favorited', save.favorites.includes(runtime.activeGame.id)); }
+  function shareCurrentGame() { if (!runtime.activeGame) return; const u = new URL(window.location.href); u.searchParams.set('game', runtime.activeGame.id); navigator.clipboard?.writeText(u.toString()).catch(() => {}); toast('CHALLENGE LINK COPIED!'); }
 
   function bindEvents() {
     const firstTap = () => unlockAudioGesture();
@@ -2140,17 +1592,8 @@
     document.getElementById('btn-lean-school-on')?.addEventListener('click', toggleSchoolMode);
     document.getElementById('btn-lean-open-pad')?.addEventListener('click', () => openNotepad('games'));
 
-    document.getElementById('btn-inclass-yes')?.addEventListener('click', () => {
-      save.inClassDate = todayStr(); save.inClassValue = true;
-      configureAudioForClassStatus(true); persistSave();
-      document.getElementById('inclass-modal')?.classList.add('hidden');
-    });
-    document.getElementById('btn-inclass-no')?.addEventListener('click', () => {
-      save.inClassDate = todayStr(); save.inClassValue = false;
-      configureAudioForClassStatus(false); persistSave();
-      document.getElementById('inclass-modal')?.classList.add('hidden');
-      unlockAudioGesture();
-    });
+    document.getElementById('btn-inclass-yes')?.addEventListener('click', () => { save.inClassDate = todayStr(); save.inClassValue = true; configureAudioForClassStatus(true); persistSave(); document.getElementById('inclass-modal')?.classList.add('hidden'); });
+    document.getElementById('btn-inclass-no')?.addEventListener('click', () => { save.inClassDate = todayStr(); save.inClassValue = false; configureAudioForClassStatus(false); persistSave(); document.getElementById('inclass-modal')?.classList.add('hidden'); unlockAudioGesture(); });
 
     document.getElementById('btn-boot-regular')?.addEventListener('click', () => { hideTitleScreen(); exitDocketMode(); startCurrentGameInstance(); });
     document.getElementById('btn-boot-docket')?.addEventListener('click', () => startDocketMode(false));
@@ -2163,53 +1606,26 @@
     document.getElementById('btn-rd-feed')?.addEventListener('click', () => { exitDocketMode(); buildFeed(shuffleArray(getEnabledGamesPool())); });
 
     document.getElementById('btn-action-fav')?.addEventListener('click', toggleFavorite);
-    document.getElementById('btn-action-retry')?.addEventListener('click', () => {
-      if (runtime.mode !== 'regular') startDocketMode(runtime.mode === 'turbo');
-      else startCurrentGameInstance(true);
-    });
+    document.getElementById('btn-action-retry')?.addEventListener('click', () => { if (runtime.mode !== 'regular') startDocketMode(runtime.mode === 'turbo'); else startCurrentGameInstance(true); });
     document.getElementById('btn-action-sound')?.addEventListener('click', toggleMute);
     document.getElementById('btn-action-share')?.addEventListener('click', shareCurrentGame);
     document.getElementById('btn-mobile-menu')?.addEventListener('click', () => openNotepad('games'));
 
-    document.getElementById('desk-notepad')?.addEventListener('click', (e) => {
-      const tabBtn = e.target.closest('[data-open-pad]');
-      openNotepad(tabBtn ? tabBtn.getAttribute('data-open-pad') : 'games');
-    });
-    document.querySelectorAll('.modal-tab').forEach((btn) => {
-      btn.addEventListener('click', () => renderNotepadTab(btn.getAttribute('data-pad-tab')));
-    });
+    document.getElementById('desk-notepad')?.addEventListener('click', (e) => { const t = e.target.closest('[data-open-pad]'); openNotepad(t ? t.getAttribute('data-open-pad') : 'games'); });
+    document.querySelectorAll('.modal-tab').forEach((btn) => btn.addEventListener('click', () => renderNotepadTab(btn.getAttribute('data-pad-tab'))));
     document.getElementById('btn-close-notepad')?.addEventListener('click', closeNotepad);
     document.getElementById('btn-exit-disguise')?.addEventListener('click', toggleDisguiseMode);
 
     window.addEventListener('keydown', (e) => {
-      heldKeyCodes.add(e.code);
-      lightKeycap(e.code, true);
-      checkSecretBypassCombo();
-
+      heldKeyCodes.add(e.code); lightKeycap(e.code, true); checkSecretBypassCombo();
       const tag = document.activeElement && document.activeElement.tagName;
       const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if ((e.code === 'Tab' || e.code === 'Backquote') && !runtime.detentionActive && (!isEditing || runtime.coldCallActive)) {
-        e.preventDefault(); toggleDisguiseMode(); return;
-      }
+      if ((e.code === 'Tab' || e.code === 'Backquote') && !runtime.detentionActive && (!isEditing || runtime.coldCallActive)) { e.preventDefault(); toggleDisguiseMode(); return; }
       if (runtime.coldCallActive) return;
-      if (runtime.disguiseActive && runtime.fakeTyping) {
-        if (e.code === 'Escape') { e.preventDefault(); toggleFakeTyping(); }
-        else if (e.key.length === 1) { e.preventDefault(); advanceFakeTyping(); }
-        return;
-      }
       if (isEditing) { if (e.code === 'Escape' && runtime.paused) closeNotepad(); return; }
-      if (e.code === 'Escape') {
-        e.preventDefault();
-        if (runtime.disguiseActive) toggleFakeTyping();
-        else if (runtime.paused) closeNotepad();
-        else openNotepad(runtime.activePadTab);
-        return;
-      }
+      if (e.code === 'Escape') { e.preventDefault(); if (runtime.paused) closeNotepad(); else openNotepad(runtime.activePadTab); return; }
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        if (!isMobileViewport() && save.schoolMode && save.profInRoom && !runtime.disguiseActive && !runtime.paused) {
-          runtime.glancingUp = true; document.body.classList.add('glancing-up');
-          document.getElementById('glance-banner')?.classList.remove('hidden');
-        }
+        if (!isMobileViewport() && save.schoolMode && save.profInRoom && !runtime.disguiseActive && !runtime.paused) { runtime.glancingUp = true; document.body.classList.add('glancing-up'); document.getElementById('glance-banner')?.classList.remove('hidden'); }
         return;
       }
       if (e.code === 'KeyM') { toggleMute(); return; }
@@ -2221,9 +1637,7 @@
         if (e.code === 'ArrowDown') { e.preventDefault(); scrollToSlide(runtime.activeIndex + 1); return; }
         if (e.code === 'ArrowUp') { e.preventDefault(); scrollToSlide(runtime.activeIndex - 1); return; }
       }
-      if (runtime.awaitingStart && ['Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        e.preventDefault(); dismissPreGameBanner(); return;
-      }
+      if (runtime.awaitingStart && ['Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { e.preventDefault(); dismissPreGameBanner(); return; }
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') { e.preventDefault(); if (!input.left) input.leftJustPressed = true; input.left = true; }
       if (e.code === 'KeyD' || e.code === 'ArrowRight') { e.preventDefault(); if (!input.right) input.rightJustPressed = true; input.right = true; }
       if (e.code === 'KeyW') { e.preventDefault(); if (!input.up) input.upJustPressed = true; input.up = true; }
@@ -2238,26 +1652,18 @@
     });
 
     window.addEventListener('keyup', (e) => {
-      heldKeyCodes.delete(e.code);
-      lightKeycap(e.code, false);
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        runtime.glancingUp = false; document.body.classList.remove('glancing-up');
-        document.getElementById('glance-banner')?.classList.add('hidden');
-      }
+      heldKeyCodes.delete(e.code); lightKeycap(e.code, false);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { runtime.glancingUp = false; document.body.classList.remove('glancing-up'); document.getElementById('glance-banner')?.classList.add('hidden'); }
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
       if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
       if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = false;
       if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = false;
-      if (e.code === 'Space') {
-        input.action = false;
-        if (runtime.activeBossEngine) runtime.activeBossEngine.onPointerUp();
-      }
+      if (e.code === 'Space') { input.action = false; if (runtime.activeBossEngine) runtime.activeBossEngine.onPointerUp(); }
     });
 
     window.addEventListener('blur', () => { heldKeyCodes.clear(); resetHeldInputs(); });
 
-    const screenEl = document.getElementById('laptop-screen');
-    const disguiseSlot = document.getElementById('disguise-game-slot');
+    const screenEl = document.getElementById('laptop-screen'), disguiseSlot = document.getElementById('disguise-game-slot');
     let touchStartX = 0, touchStartY = 0, lastDragX = 0, horizLocked = false;
 
     function attachPointerSurface(el) {
@@ -2268,10 +1674,7 @@
         if (runtime.awaitingStart) { dismissPreGameBanner(); return; }
         if (runtime.gameOver && runtime.mode === 'regular') { if (runtime.gameOverLock <= 0) startCurrentGameInstance(true); return; }
 
-        if (runtime.activeBossEngine && !runtime.bossDefeated) {
-          runtime.activeBossEngine.onPointerDown();
-          return;
-        }
+        if (runtime.activeBossEngine && !runtime.bossDefeated) { runtime.activeBossEngine.onPointerDown(); return; }
 
         const rect = el.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
@@ -2281,9 +1684,10 @@
         input.pointerDown = true; input.pointerJustDown = true;
         touchStartX = lastDragX = e.clientX; touchStartY = e.clientY; horizLocked = false;
 
-        // Mobile strictly tap/hold only (no drag zones); desktop preserves per-game mobileControl
-        const profile = isMobileViewport() ? 'tap-anywhere' : ((runtime.activeGame && runtime.activeGame.mobileControl) || 'tap-anywhere');
-        if (profile === 'tap-zones') {
+        // Mobile: convert horiz-drag -> tap/hold Left or Right half (zero drag!)
+        const rawProfile = (runtime.activeGame && runtime.activeGame.mobileControl) || 'tap-anywhere';
+        const profile = isMobileViewport() && rawProfile === 'horiz-drag' ? 'tap-zones' : rawProfile;
+        if (profile === 'tap-zones' || profile === 'hold-lr') {
           if (nx < 0.5) { input.left = true; input.leftJustPressed = true; }
           else { input.right = true; input.rightJustPressed = true; }
         }
@@ -2297,9 +1701,7 @@
         input.pointerY = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
         const profile = (runtime.activeGame && runtime.activeGame.mobileControl) || 'tap-anywhere';
         if (profile === 'horiz-drag') {
-          const dxTotal = Math.abs(e.clientX - touchStartX);
-          const dyTotal = Math.abs(e.clientY - touchStartY);
-          if (!horizLocked && dxTotal > 10 && dxTotal > dyTotal * 1.25) horizLocked = true;
+          if (!horizLocked && Math.abs(e.clientX - touchStartX) > 10 && Math.abs(e.clientX - touchStartX) > Math.abs(e.clientY - touchStartY) * 1.25) horizLocked = true;
           if (horizLocked) {
             const delta = e.clientX - lastDragX;
             input.dragDeltaX += delta; input.left = delta < -1; input.right = delta > 1;
@@ -2316,17 +1718,15 @@
       el.addEventListener('pointercancel', release);
     }
 
-    attachPointerSurface(screenEl);
-    attachPointerSurface(disguiseSlot);
-
+    attachPointerSurface(screenEl); attachPointerSurface(disguiseSlot);
     window.addEventListener('resize', () => { applyEnvironmentClasses(); syncCanvasSize(sharedGameCanvas); });
   }
 
-  function lightKeycap(code, down) {
-    const cap = document.querySelector(`#laptop-keyboard .keycap[data-key="${code}"]`);
-    if (cap) cap.classList.toggle('pressed', down);
-  }
+  function lightKeycap(code, down) { const cap = document.querySelector(`#laptop-keyboard .keycap[data-key="${code}"]`); if (cap) cap.classList.toggle('pressed', down); }
 
+  /* ========================================================================
+     MAIN 60 FPS GAME LOOP (WITH WIN/LOSS PAYOFF PHASE & FX OVERLAY)
+     ======================================================================== */
   function mainLoop(ts) {
     const dt = Math.min(0.05, (ts - runtime.lastTs) / 1000);
     runtime.lastTs = ts;
@@ -2339,6 +1739,28 @@
     if (!frozen && (runtime.activeBossEngine || runtime.activeInstance)) {
       const { w, h } = syncCanvasSize(sharedGameCanvas);
       const ctx = sharedGameCanvas.getContext('2d');
+
+      if (runtime.activeFx) runtime.activeFx.update(dt);
+
+      // Tick Win/Loss Payoff Phase before cutting to Intermission or Lose Screen
+      if (runtime.payoffTimer > 0) {
+        runtime.payoffTimer -= dt;
+        if (runtime.payoffTimer <= 0) {
+          const outcome = runtime.payoffState;
+          runtime.payoffState = null;
+          if (runtime.docket.active) {
+            runtime.docket.outcome = outcome;
+          } else if (outcome === 'win') {
+            runtime.score += 250;
+            updateScoreHUD();
+          } else if (outcome === 'lose') {
+            runtime.gameOver = true;
+            runtime.gameOverLock = 1.1;
+            finalizeRegularRun();
+          }
+        }
+      }
+
       if (runtime.docket.active) tickDocket(dt);
 
       const docketRunning = !runtime.docket.active ||
@@ -2347,19 +1769,18 @@
       const canStepGame = !runtime.gameOver && !runtime.awaitingStart && docketRunning;
 
       if (runtime.activeBossEngine) {
-        if (canStepGame) {
-          try { runtime.activeBossEngine.update(dt); } catch (e) {}
-        }
-        ctx.save();
-        try { runtime.activeBossEngine.render(ctx, w, h); } catch (e) {}
-        ctx.restore();
+        if (canStepGame) { try { runtime.activeBossEngine.update(dt, w, h); } catch (e) {} }
+        ctx.save(); try { runtime.activeBossEngine.render(ctx, w, h); } catch (e) {} ctx.restore();
       } else if (runtime.activeInstance) {
         if (canStepGame && typeof runtime.activeInstance.update === 'function') {
           try { runtime.activeInstance.update(dt, input, w, h); } catch (e) {}
         }
-        ctx.save();
-        try { runtime.activeInstance.draw(ctx, w, h); } catch (e) {}
-        ctx.restore();
+        ctx.save(); try { runtime.activeInstance.draw(ctx, w, h); } catch (e) {} ctx.restore();
+      }
+
+      // Draw particles, rings, confetti & floating callouts over game
+      if (runtime.activeFx) {
+        ctx.save(); runtime.activeFx.draw(ctx); ctx.restore();
       }
 
       if (runtime.gameOver && runtime.mode === 'regular') {
@@ -2381,50 +1802,26 @@
   }
 
   function toast(msg) {
-    const stack = document.getElementById('toast-stack');
-    if (!stack) return;
-    const el = document.createElement('div');
-    el.className = 'toast-msg'; el.textContent = msg;
-    stack.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    const stack = document.getElementById('toast-stack'); if (!stack) return;
+    const el = document.createElement('div'); el.className = 'toast-msg'; el.textContent = msg;
+    stack.appendChild(el); setTimeout(() => el.remove(), 3200);
   }
-
-  function formatMMSS(sec) {
-    const m = Math.floor(sec / 60), s = sec % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
-
   function escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function escapeAttr(str) { return escapeHtml(str).replace(/"/g, '&quot;'); }
 
   async function boot() {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
     bindEvents(); applyEnvironmentClasses();
-
     if (window.PixelStudio) {
       window.PixelStudio.setUnlockChecker(isUnlocked);
       window.PixelStudio.renderMarginDoodles(isUnlocked);
-      window.PixelStudio.initLectureHall({
-        onBoardChange(slide) { runtime.currentBoardSlide = slide; syncDisguiseOutlineWithBoard(); }
-      });
+      window.PixelStudio.initLectureHall({ onBoardChange(slide) { runtime.currentBoardSlide = slide; syncDisguiseOutlineWithBoard(); } });
     }
-
     updateRankUI();
     if (window.DeweyArcade) await window.DeweyArcade.loadAllAvailablePacks();
-
-    const pool = shuffleArray(getEnabledGamesPool());
-    buildFeed(pool);
-
-    if (!isMobileViewport() && save.schoolMode && save.lockoutUntil > Date.now()) {
-      hideTitleScreen();
-      runtime.coldCallActive = true;
-      runtime.activeColdCall = { question: null, profName: getCustomProfName(), timeLeft: 0, stage: 'lockout' };
-      startLockoutTicker(); renderColdCallUI();
-    }
-
+    buildFeed(shuffleArray(getEnabledGamesPool()));
     if (save.inClassDate !== todayStr()) document.getElementById('inclass-modal')?.classList.remove('hidden');
     else configureAudioForClassStatus(save.inClassValue);
-
     runtime.lastTs = performance.now();
     requestAnimationFrame(mainLoop);
   }
