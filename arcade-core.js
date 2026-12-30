@@ -923,7 +923,13 @@
   /* ========================================================================
      ROCKET DOCKET & TURBO DOCKET ENGINE (9 REGULAR + 1 BOSS CADENCE)
      ======================================================================== */
-  function startDocketMode(turbo, firstGameId) {
+  function buildPackNineQueue(packId) {
+    const pack = window.DeweyArcade?.packs?.get(packId);
+    const regulars = pack ? pack.games.filter((g) => !g.isBoss) : getEnabledGamesPool();
+    return shuffleArray(regulars).slice(0, 9);
+  }
+
+  function startDocketMode(turbo) {
     closeNotepad();
     hideTitleScreen();
 
@@ -932,13 +938,13 @@
     document.body.classList.remove('mode-regular', 'mode-rocket-docket', 'mode-turbo-docket');
     document.body.classList.add(turbo ? 'mode-turbo-docket' : 'mode-rocket-docket');
 
-    const packs = getOrderedPacks();
-    const startPackId = packs.length ? packs[Math.floor(Math.random() * packs.length)].id : 'pack-01';
+    const packs = getOrderedPacks().filter((p) => isPackEnabled(p.id));
+    const startPack = packs.length ? packs[Math.floor(Math.random() * packs.length)] : getOrderedPacks()[0];
 
     const d = runtime.docket;
     d.active = true;
     d.stage = 1;
-    d.currentPackId = startPackId;
+    d.currentPackId = startPack ? startPack.id : 'pack-01';
     d.lives = 3;
     d.speed = turbo ? 1.45 : 1.0;
     d.inIntermission = false;
@@ -960,13 +966,7 @@
     const pill = document.getElementById('rd-mode-pill');
     if (pill) pill.textContent = turbo ? 'TURBO DOCKET • 2.5× XP' : 'ROCKET DOCKET';
 
-    const enabled = getEnabledGamesPool();
-    let pool = shuffleArray(enabled);
-    if (firstGameId) {
-      const target = window.DeweyArcade.gamesById.get(firstGameId);
-      if (target) pool = [target, ...pool.filter((g) => g.id !== firstGameId)];
-    }
-    buildFeed(pool, firstGameId || undefined);
+    buildFeed(buildPackNineQueue(d.currentPackId));
     launchDocketStage();
   }
 
@@ -1011,15 +1011,20 @@
     d.introHold = turbo ? 1.05 : 1.35;
 
     if (d.isBoss && window.DeweyBossRegistry) {
+      // Stage 10, 20, 30... -> Launch THIS pack's matching Boss
       const boss = window.DeweyBossRegistry.getBossForPack(d.currentPackId) || window.DeweyBossRegistry.bosses[0];
       runtime.activeGame = boss;
       startCurrentGameInstance(true);
-      const packIds = getOrderedPacks().map((p) => p.id);
-      const nextPacks = packIds.filter((id) => id !== d.currentPackId);
-      d.currentPackId = nextPacks[Math.floor(Math.random() * nextPacks.length)] || 'pack-01';
     } else {
-      const nextIdx = (d.stage - 1) % runtime.feedGames.length;
-      scrollToSlide(nextIdx, true);
+      // Stage 11, 21, 31... -> Rotate to a brand new random pack and build its 9-game queue
+      if (d.stage > 1 && d.stage % 10 === 1) {
+        const packs = getOrderedPacks().filter((p) => isPackEnabled(p.id) && p.id !== d.currentPackId);
+        const nextPack = packs.length ? packs[Math.floor(Math.random() * packs.length)] : getOrderedPacks()[0];
+        d.currentPackId = nextPack ? nextPack.id : 'pack-01';
+        buildFeed(buildPackNineQueue(d.currentPackId));
+      }
+      const idxInPack = (d.stage - 1) % 10; // 0..8
+      scrollToSlide(idxInPack, true);
     }
 
     updateDocketHUD();
@@ -1036,11 +1041,7 @@
     if (tCanvas && window.PixelStudio && !runtime.disguiseActive) {
       syncCanvasSize(tCanvas);
       window.PixelStudio.renderBottomTimer(tCanvas, {
-        progress: 1,
-        turbo,
-        slammed: false,
-        isBoss: d.isBoss,
-        frame: d.frame
+        progress: 1, turbo, slammed: false, isBoss: d.isBoss, frame: d.frame
       });
     }
 
@@ -1783,12 +1784,77 @@
 
   function renderStatsTab(page) {
     const s = save.stats;
+    const totalGames = getOrderedAllGames().length;
+    const playedPbs = Object.keys(save.highScores).length;
+
     page.innerHTML = `
-      <div class="ink-box">
-        <h3>CAREER STATS</h3>
-        <div>Games Played: ${s.gamesPlayed} • Best Streak: ${s.bestDocketStreak} • Bosses Cleared: ${save.unlockedBosses.length}/20</div>
+      <div class="ink-grid-2">
+        <div class="ink-box">
+          <h3>CAREER &amp; CLASSROOM CONTROLS</h3>
+          <div style="font-size:16.5px;line-height:1.5;">
+            <div><strong>Games Played:</strong> ${s.gamesPlayed}</div>
+            <div><strong>Unique High Scores Set:</strong> ${playedPbs} / ${totalGames}</div>
+            <div><strong>Bosses Cleared:</strong> ${save.unlockedBosses.length} / 20</div>
+            <div><strong>Best Rocket Docket Streak:</strong> ${s.bestDocketStreak} stages</div>
+            <div><strong>Turbo Docket Boss Clears:</strong> ${s.turboClears}</div>
+            <div><strong>Cold Calls Survived / Missed:</strong> ${s.coldCallsSurvived} / ${s.coldCallsMissed}</div>
+            <div><strong>Laptop Recovery Heists Won:</strong> ${s.heistsWon || 0}</div>
+          </div>
+
+          <div style="margin-top:10px;border-top:1.5px dashed #78716c;padding-top:8px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="ink-btn ${save.inClassValue ? 'active' : ''}" id="btn-set-inclass">IN CLASS</button>
+              <button type="button" class="ink-btn ${!save.inClassValue ? 'active' : ''}" id="btn-set-offduty">OFF-DUTY</button>
+              <button type="button" class="ink-btn ${save.dayMode === 'night' ? 'active' : ''}" id="btn-pad-daynight">${save.dayMode === 'night' ? '☾ NIGHT' : '☀ DAY'}</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="ink-btn ${save.profInRoom ? 'active' : ''}" id="btn-pad-prof">PROFESSOR: ${save.profInRoom ? 'IN ROOM' : 'STEPPED OUT'}</button>
+              <button type="button" class="ink-btn ${save.schoolMode ? 'active' : ''}" id="btn-pad-school">SCHOOL MODE: ${save.schoolMode ? 'ON' : 'OFF'}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ink-box">
+          <h3>CROSS-DEVICE SAVE CODE</h3>
+          <p style="margin:0 0 8px;font-size:15px;line-height:1.3;">Copy your save code to sync XP, unlocks, avatars &amp; high scores between your laptop and phone.</p>
+          <textarea id="save-code-box" class="ink-input" rows="4" style="font-family:monospace;font-size:11px;font-weight:400;" placeholder="Click Export to generate code, or paste a code here to Import..."></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="ink-btn" id="btn-export-save">COPY SAVE CODE</button>
+            <button type="button" class="ink-btn" id="btn-import-save">IMPORT CODE</button>
+            <button type="button" class="ink-btn" id="btn-launch-daily-stats">DAILY 5-GAME SEED</button>
+          </div>
+        </div>
       </div>
     `;
+
+    page.querySelector('#btn-set-inclass').onclick = () => { save.inClassDate = todayStr(); save.inClassValue = true; configureAudioForClassStatus(true); persistSave(); renderStatsTab(page); };
+    page.querySelector('#btn-set-offduty').onclick = () => { save.inClassDate = todayStr(); save.inClassValue = false; configureAudioForClassStatus(false); persistSave(); renderStatsTab(page); };
+    page.querySelector('#btn-pad-daynight').onclick = () => { toggleDayNight(); renderStatsTab(page); };
+    page.querySelector('#btn-pad-prof').onclick = () => { toggleProfInRoom(); renderStatsTab(page); };
+    page.querySelector('#btn-pad-school').onclick = () => { toggleSchoolMode(); renderStatsTab(page); };
+
+    page.querySelector('#btn-export-save').onclick = () => {
+      const payload = { save, avatars: window.PixelStudio ? window.PixelStudio.getState() : null };
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      const box = page.querySelector('#save-code-box');
+      box.value = code;
+      navigator.clipboard?.writeText(code).catch(() => {});
+      toast('SAVE CODE COPIED TO CLIPBOARD!');
+    };
+
+    page.querySelector('#btn-import-save').onclick = () => {
+      const box = page.querySelector('#save-code-box');
+      try {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
+        if (decoded.save) { save = Object.assign(cloneObj(DEFAULT_SAVE), decoded.save); persistSave(); }
+        if (decoded.avatars && window.PixelStudio) window.PixelStudio.setState(decoded.avatars);
+        applyEnvironmentClasses();
+        toast('SAVE CODE IMPORTED!');
+        renderStatsTab(page);
+      } catch (e) { toast('INVALID SAVE CODE'); }
+    };
+
+    page.querySelector('#btn-launch-daily-stats').onclick = () => startDailySeed();
   }
 
   function renderDocketTab(page) {
@@ -1965,27 +2031,65 @@
 
   function renderShopTab(page) {
     page.innerHTML = `
-      <div class="ink-box" style="margin-bottom:12px;"><strong>★ ${save.tokens} TOKENS</strong> — Cosmetics &amp; doodles.</div>
+      <div class="ink-box" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+        <div><strong>XP &amp; TOKEN SHOP</strong> — Preview &amp; unlock avatar cosmetics and 0.7 ink doodles.</div>
+        <div style="font-family:var(--font-pixel);font-size:11px;">★ ${save.tokens} TOKENS</div>
+      </div>
       <div class="gs-card-grid" id="shop-grid"></div>
     `;
+
     const grid = page.querySelector('#shop-grid');
     SHOP_ITEMS.forEach((item) => {
       const owned = isUnlocked(item.id);
       const card = document.createElement('div');
       card.className = 'ink-box';
+      card.style.display = 'flex';
+      card.style.flexDirection = 'column';
+      card.style.gap = '6px';
+
       card.innerHTML = `
-        <div style="font-family:var(--font-display);font-size:22px;">${escapeHtml(item.name)}</div>
-        <div style="font-size:13.5px;margin:4px 0 8px;">${escapeHtml(item.desc)}</div>
+        <div class="shop-thumb-wrap" data-shop-preview="${escapeAttr(item.id)}"></div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--font-pixel);font-size:8px;color:#57534e;">
+          <span>${item.cat}</span>
+          <span>${owned ? 'OWNED ✓' : `★ ${item.cost}`}</span>
+        </div>
+        <div style="font-family:var(--font-display);font-size:22px;line-height:1;">${escapeHtml(item.name)}</div>
+        <div style="font-size:13.5px;flex:1;">${escapeHtml(item.desc)}</div>
         <button type="button" class="ink-btn ${owned ? '' : 'active'}" ${owned || save.tokens < item.cost ? 'disabled' : ''}>
-          ${owned ? 'UNLOCKED' : `BUY (★ ${item.cost})`}
+          ${owned ? 'UNLOCKED' : (save.tokens >= item.cost ? `BUY (★ ${item.cost})` : `NEED ★ ${item.cost}`)}
         </button>
       `;
+
+      renderShopItemThumbnail(card.querySelector('.shop-thumb-wrap'), item);
+
       card.querySelector('button').onclick = () => {
         if (owned || save.tokens < item.cost) return;
-        save.tokens -= item.cost; save.unlocked.push(item.id); persistSave(); renderShopTab(page);
+        save.tokens -= item.cost;
+        save.unlocked.push(item.id);
+        persistSave();
+        sfx('win');
+        toast(`UNLOCKED: ${item.name}!`);
+        if (window.PixelStudio) window.PixelStudio.renderMarginDoodles(isUnlocked);
+        renderShopTab(page);
       };
       grid.appendChild(card);
     });
+  }
+
+  function renderShopItemThumbnail(wrap, item) {
+    if (!wrap) return;
+    if (item.cat === 'DOODLE' && window.PixelStudio && window.PixelStudio.MARGIN_DOODLES[item.doodleKey]) {
+      wrap.innerHTML = `<div style="transform:scale(2.1);display:flex;align-items:center;justify-content:center;">${window.PixelStudio.MARGIN_DOODLES[item.doodleKey].svg}</div>`;
+      return;
+    }
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 90;
+    c.className = 'shop-thumb-canvas';
+    wrap.appendChild(c);
+    if (window.PixelStudio && typeof window.PixelStudio.renderShopPreview === 'function') {
+      window.PixelStudio.renderShopPreview(c, item);
+    }
   }
 
   function startDailySeed() {
