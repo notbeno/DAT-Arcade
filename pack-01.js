@@ -1,6 +1,6 @@
 /* ==========================================================================
    DEWEY'S ALT-TAB ARCADE — PACK 01: CORE ARCADE & REFLEX (REWORKED)
-   High-Detail Animations • Win/Loss Payoffs • Mobile Tap/Hold Native
+   High-Detail Animations • Win/Loss Payoffs • Mobile Tap/Hold Nativee
    ========================================================================== */
 
 (function () {
