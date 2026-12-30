@@ -1,11 +1,10 @@
 (function () {
   'use strict';
 
-  // Uniform XP awarded for ANY boss clear—strictly gated to Rocket / Turbo Docket.
-  export const UNIFORM_BOSS_XP = 250;
-  export const UNIFORM_BOSS_TOKENS = 40;
+  const UNIFORM_BOSS_XP = 250;
+  const UNIFORM_BOSS_TOKENS = 40;
 
-  export const BOSS_PACK_REGISTRY = [
+  const BOSS_PACK_REGISTRY = [
     {
       id: 'boss_p01_cursor_crusher',
       packId: 'pack-01',
